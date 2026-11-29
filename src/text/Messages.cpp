@@ -12,6 +12,9 @@
 #include "Font.h"
 
 #include "Pad.h"
+#ifdef __PS3__
+#include "ps3_platform.h"	// PS3_Logf
+#endif
 
 tMessage CMessages::BriefMessages[NUMBRIEFMESSAGES];
 tPreviousBrief CMessages::PreviousBriefs[NUMPREVIOUSBRIEFS];
@@ -496,6 +499,62 @@ CMessages::InsertStringInString(wchar *str1, wchar *str2)
 		str1[i++] = '\0';
 }
 
+#ifdef __PS3__
+// The PC game's control names (~k~~NAME~) as the PS2 pad's buttons (the font's
+// button icons: ~T~ triangle, ~X~ cross, ~O~ circle, ~Q~ square, ~K~ L1, ~M~ L2,
+// ~A~ L3, ~J~ R1, ~V~ R2, ~C~ R3, ~<~ ~>~ ~U~ ~D~ the d-pad, ~H~ ~L~ ~(~ ~)~ the
+// right stick), as CPad reads them in the first control setup
+static const struct { const char *name, *button; } ps3PcActions[] = {
+	{ "PED_FIREWEAPON", "~O~" },
+	{ "PED_SPRINT", "~X~" },
+	{ "PED_JUMPING", "~Q~" },
+	{ "PED_LOCK_TARGET", "~J~" },
+	{ "PED_DUCK", "~A~" },
+	{ "PED_ANSWER_PHONE", "~K~" },
+	{ "PED_CYCLE_WEAPON_LEFT", "~M~" },
+	{ "PED_CYCLE_WEAPON_RIGHT", "~V~" },
+	{ "PED_CYCLE_TARGET_LEFT", "~M~" },
+	{ "PED_CYCLE_TARGET_RIGHT", "~V~" },
+	{ "PED_SNIPER_ZOOM_IN", "~Q~" },
+	{ "PED_SNIPER_ZOOM_OUT", "~X~" },
+	{ "PED_LOOKBEHIND", "~C~" },
+	{ "VEHICLE_ENTER_EXIT", "~T~" },
+	{ "VEHICLE_ACCELERATE", "~X~" },
+	{ "VEHICLE_BRAKE", "~Q~" },
+	{ "VEHICLE_HANDBRAKE", "~J~" },
+	{ "VEHICLE_HORN", "~A~" },
+	{ "VEHICLE_FIREWEAPON", "~O~" },
+	{ "VEHICLE_LOOKLEFT", "~M~" },
+	{ "VEHICLE_LOOKRIGHT", "~V~" },
+	{ "VEHICLE_LOOKBEHIND", "~M~~V~" },
+	{ "VEHICLE_CHANGE_RADIO_STATION", "~K~" },
+	{ "VEHICLE_TURRETUP", "~H~" },
+	{ "VEHICLE_TURRETDOWN", "~L~" },
+	{ "VEHICLE_TURRETLEFT", "~(~" },
+	{ "VEHICLE_TURRETRIGHT", "~)~" },
+	{ "TOGGLE_SUBMISSIONS", "~C~" },
+	{ "GO_LEFT", "~<~" },
+	{ "GO_RIGHT", "~>~" },
+	{ "GO_FORWARD", "~U~" },
+	{ "GO_BACK", "~D~" },
+	{ "CAMERA_CHANGE_VIEW_ALL_SITUATIONS", "SELECT" },
+};
+
+const char *
+CMessages::PS3PcActionButton(const char *name)
+{
+	for (int i = 0; i < ARRAY_SIZE(ps3PcActions); i++)
+		if (strcmp(ps3PcActions[i].name, name) == 0)
+			return ps3PcActions[i].button;
+	static int logged;
+	if (logged < 20) {
+		logged++;
+		PS3_Logf("[text] ~k~~%s~: no PS3 button for that PC control", name);
+	}
+	return "";
+}
+#endif
+
 int
 CMessages::GetTokenPadKeyString(const wchar *in, wchar *out)
 {
@@ -506,11 +565,13 @@ CMessages::GetTokenPadKeyString(const wchar *in, wchar *out)
 	// TODO: there was a switch here but that's stupid
 	str[1] = CPad::GetPad(0)->Mode + 48;
 
-	while (*in != '~') in++;
+	// PS3: bounded by the string's end (a token with no closing ~)
+	while (*in != '~' && *in != '\0') in++;
+	if (*in == '\0') { out[0] = '\0'; return 0; }
 	in++;
 
 	int i = 1;
-	while (*in != '~')
+	while (*in != '~' && *in != '\0' && i < 250)
 		str[1+i++] = *(in++);
 
 	wchar *text = TheText.Get(UnicodeToAscii(str));
@@ -738,6 +799,29 @@ CMessages::InsertPlayerControlKeysInString(wchar *str)
 					*(_outstr++) = keybuf[j];
 			}
 #else
+#ifdef __PS3__
+			if (i < strSize && str[i] != '~') {
+				// the PC game's form, ~k~~ACTION~ (a translation made for
+				// reLCS PC): the button of that action, the game's first
+				// control setup. Read as the PS2 form it took the next
+				// token's ~ as its end and left a ~ open: the font's scans
+				// then ran on past the string and the game hung (patch 192)
+				uint16 n = 0;
+				char name[48];
+				while (i + n < strSize && str[i + n] != '~' && n < sizeof(name) - 1) {
+					name[n] = (char)str[i + n];
+					n++;
+				}
+				name[n] = '\0';
+				i += n;
+				if (i < strSize && str[i] == '~')
+					i++;
+				const char *key = PS3PcActionButton(name);
+				for (; *key && _outstr < &outstr[250]; key++)
+					*(_outstr++) = (uint8)*key;
+				continue;
+			}
+#endif
 			i += GetTokenPadKeyString(&str[i], keybuf) + 1;
 			uint16 keybuf_size = GetWideStringLength(keybuf);
 			for (uint16 j = 0; j < keybuf_size; j++) {

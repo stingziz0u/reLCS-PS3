@@ -705,6 +705,17 @@ CFont::RenderFontBuffer()
 				PS2Symbol = BUTTON_NONE;
 			}
 #endif
+#ifdef __PS3__
+			// a token at the string's end: back to the 0 so the loop's step
+			// lands on it and takes the next string's render state (it went
+			// past it before and printed the 0 as a character)
+			if (*pRenderStateBufPointer.pStr == '\0') {
+				if (!RenderState.bIsShadow && !RenderState.bOutlineOn)
+					RenderState.color = color;
+				pRenderStateBufPointer.pStr--;
+				continue;
+			}
+#endif
 			if (bFlash) {
 				if (CTimer::GetTimeInMilliseconds() - Details.nFlashTimer > 300) {
 					Details.bFlashState = !Details.bFlashState;
@@ -1322,9 +1333,13 @@ CFont::GetStringWidth(wchar *s, bool spaces)
 					break;
 				}
 #endif
-				while (*s != '~') {
+				// PS3: a token with no closing ~ (a translation's text) ends
+				// the string here instead of the scan running on past it
+				while (*s != '~' && *s != '\0') {
 					s++;
 				}
+				if (*s == '\0')
+					break;
 			}
 			else {
 				w += GetCharacterSize(c - ' ');
@@ -1394,7 +1409,8 @@ CFont::GetNextSpace(wchar *s)
 		for(; *s != ' ' && *s != '\0'; s++)
 			if(*s == '~'){
 				s++;
-				while(*s != '~') s++;
+				while(*s != '~' && *s != '\0') s++;	// PS3: an unclosed token
+				if(*s == '\0') break;
 			}
 	}
 	return s;
@@ -1509,8 +1525,10 @@ CFont::ParseToken(wchar* str, CRGBA &color, bool &flash, bool &bold)
 			break;
 		}
 	}
-	while (*s != '~')
+	while (*s != '~' && *s != '\0')	// PS3: an unclosed token stops at the string's end
 		++s;
+	if (*s == '\0')
+		return s;
 
 	// seem to be gone in lcs
 	//if (*(++s) == '~')
@@ -1549,7 +1567,8 @@ CFont::FilterOutTokensFromString(wchar *str)
 	for (c = copy; *c != '\0'; c++) {
 		if (*c == '~') {
 			c++;
-			while (*c != '~') c++;
+			while (*c != '~' && *c != '\0') c++;	// PS3: an unclosed token
+			if (*c == '\0') break;
 		} else {
 			str[newIdx++] = *c;
 		}

@@ -66,6 +66,9 @@ public:
 	static void ClearAllMessagesDisplayedByGame(void);
 	static void ClearThisBigPrintNow(uint32 id);
 	static int GetTokenPadKeyString(const wchar *in, wchar *out);
+#ifdef __PS3__
+	static const char *PS3PcActionButton(const char *name);
+#endif
 
 	// unused or cut
 	//static void AddMessageSoonWithString(wchar*, uint32, uint16, wchar*);
