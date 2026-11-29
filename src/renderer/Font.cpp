@@ -159,9 +159,144 @@ PS3FontsTxdFor(int32 lang)
 	return "MODELS/FONTS.TXD";
 }
 
+// PS3 (patch 191): the widths of a translation's font, from DATA\FONTS_R.DAT
+// (Russian) / FONTS_P.DAT (Polish) when the translation brings one, in the
+// format of the PC mods (and San Andreas): per font a [FONT_ID], 208
+// [PROP] widths (character 0 = ' '), the [UNPROP] width and a
+// [REPLACEMENT_SPACE_CHAR]. Its letters are laid out differently from the
+// EFIGS font, so its widths replace the font's and the font's own per
+// letter corrections (Size[][209..417]) go to 0; the EFIGS table comes back
+// with any other language. A missing file leaves the EFIGS widths, as
+// before.
+static int16 ps3SizeEfigs[MAX_FONTS][419];
+static bool ps3SizeSaved = false;
+static const char *ps3FontsDat = nil;	// the .dat in use, nil = the built-in table
+
+static const char *
+PS3FontsDatFor(int32 lang)
+{
+	if (lang == CMenuManager::LANGUAGE_POLISH)
+		return "DATA/FONTS_P.DAT";
+	if (lang == CMenuManager::LANGUAGE_RUSSIAN)
+		return "DATA/FONTS_R.DAT";
+	return nil;
+}
+
+void
+CFont::PS3LoadFontsDat(int32 lang)
+{
+	static char buf[32 * 1024];
+	const char *dat = PS3FontsDatFor(lang);
+
+	if (!ps3SizeSaved) {
+		memcpy(ps3SizeEfigs, Size, sizeof(Size));
+		ps3SizeSaved = true;
+	}
+
+	ssize_t len = dat ? CFileMgr::LoadFile(dat, (uint8*)buf, sizeof(buf) - 1, "rb") : -1;
+	if (len <= 0) {
+		if (ps3FontsDat) {
+			memcpy(Size, ps3SizeEfigs, sizeof(Size));
+			printf("CFont: the built-in font widths again\n");
+		}
+		ps3FontsDat = nil;
+		return;
+	}
+	buf[len] = '\0';
+
+	memcpy(Size, ps3SizeEfigs, sizeof(Size));
+
+	enum { NONE, FONT_ID, PROP, UNPROP, REPLACE } section = NONE;
+	int font = -1, prop = 0, fonts = 0;
+	char *line = buf;
+	while (line && *line) {
+		char *next = strchr(line, '\n');
+		if (next)
+			*next++ = '\0';
+		char *hash = strchr(line, '#');
+		if (hash)
+			*hash = '\0';
+
+		char *p = line;
+		while (*p == ' ' || *p == '\t' || *p == '\r')
+			p++;
+		if (*p == '[') {
+			if (strncmp(p, "[FONT_ID]", 9) == 0)
+				section = FONT_ID;
+			else if (strncmp(p, "[PROP]", 6) == 0) {
+				section = PROP;
+				prop = 0;
+			} else if (strncmp(p, "[UNPROP]", 8) == 0)
+				section = UNPROP;
+			else if (strncmp(p, "[REPLACEMENT_SPACE_CHAR]", 24) == 0)
+				section = REPLACE;
+			else
+				section = NONE;
+		} else {
+			for (;;) {
+				char *end;
+				long v = strtol(p, &end, 10);
+				if (end == p)
+					break;
+				p = end;
+				switch (section) {
+				case FONT_ID:
+					font = (v >= 0 && v < MAX_FONTS) ? (int)v : -1;
+					if (font >= 0) {
+						fonts++;
+						for (int i = 209; i < 418; i++)
+							Size[font][i] = 0;
+					}
+					section = NONE;
+					break;
+				case PROP:
+					if (font >= 0 && prop < 209)
+						Size[font][prop] = (int16)v;
+					prop++;
+					break;
+				case UNPROP:
+					if (font >= 0)
+						Size[font][418] = (int16)v;
+					section = NONE;
+					break;
+				default:
+					section = NONE;
+					break;
+				}
+			}
+		}
+		line = next;
+	}
+	ps3FontsDat = dat;
+	printf("CFont: font widths from %s (%d fonts)\n", dat, fonts);
+}
+
+// PS3 (patch 191): a translation's TXD may bring only font1 and font2 (the
+// Russian one does): font3 is taken from FONTS.TXD, else that style drew
+// nothing.
+static int32 ps3Font3Slot = -1;
+
+static void
+PS3Font3Fallback(void)
+{
+	if (CFont::Sprite[2].m_pTexture || strcmp(ps3FontsTxd, "MODELS/FONTS.TXD") == 0)
+		return;
+	if (ps3Font3Slot == -1) {
+		ps3Font3Slot = CTxdStore::AddTxdSlot("fonts3");
+		CTxdStore::LoadTxd(ps3Font3Slot, "MODELS/FONTS.TXD");
+		CTxdStore::AddRef(ps3Font3Slot);
+	}
+	CTxdStore::PushCurrentTxd();
+	CTxdStore::SetCurrentTxd(ps3Font3Slot);
+	CFont::Sprite[2].SetTexture("font3", "font3m");
+	CTxdStore::PopCurrentTxd();
+	printf("CFont: %s has no font3: font3 from MODELS/FONTS.TXD\n", ps3FontsTxd);
+}
+
 void
 CFont::PS3SetLanguageFonts(int32 lang)
 {
+	PS3LoadFontsDat(lang);
 	const char *txd = PS3FontsTxdFor(lang);
 	if (strcmp(txd, ps3FontsTxd) == 0)
 		return;
@@ -186,6 +321,7 @@ CFont::PS3SetLanguageFonts(int32 lang)
 	Sprite[1].SetTexture("font1", "font1m");
 	Sprite[2].SetTexture("font3", "font3m");
 	CTxdStore::PopCurrentTxd();
+	PS3Font3Fallback();
 }
 #endif
 
@@ -209,6 +345,9 @@ CFont::Initialise(void)
 		Sprite[1].SetTexture("font1", "font1m");
 		Sprite[2].SetTexture("font3", "font3m");
 		CTxdStore::PopCurrentTxd();
+#ifdef PS3_EXTRA_LANGUAGES
+		PS3Font3Fallback();
+#endif
 	}
 	else
 		slot = CTxdStore::FindTxdSlot("fonts");

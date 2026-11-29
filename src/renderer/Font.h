@@ -215,6 +215,7 @@ public:
 	static void FilterOutTokensFromString(wchar*);
 #ifdef PS3_EXTRA_LANGUAGES
 	static void PS3SetLanguageFonts(int32 lang);
+	static void PS3LoadFontsDat(int32 lang);	// patch 191: DATA/FONTS_R.DAT, FONTS_P.DAT
 #endif
 	static bool16 CheckNewLine(wchar *s);
 #ifdef MORE_LANGUAGES
