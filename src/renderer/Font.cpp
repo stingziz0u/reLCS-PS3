@@ -315,6 +315,10 @@ CFont::PS3SetLanguageFonts(int32 lang)
 	Sprite[2].Delete();
 	CTxdStore::RemoveTxd(slot);
 	CTxdStore::LoadTxd(slot, txd);
+	// RemoveTxd set its reference count to 0: CGame::ShutDown's
+	// CTxdStore::GameShutdown then took the slot away and CFont::Shutdown's
+	// FindTxdSlot("fonts") gave -1 (an assert leaving to the XMB, patch 193)
+	CTxdStore::AddRef(slot);
 	CTxdStore::PushCurrentTxd();
 	CTxdStore::SetCurrentTxd(slot);
 	Sprite[0].SetTexture("font2", "font2m");
@@ -474,6 +478,7 @@ CFont::ReloadFonts(uint8 set)
 			CTxdStore::LoadTxd(Slot, "MODELS/FONTS_J.TXD");
 			break;
 		}
+		CTxdStore::AddRef(Slot);	// PS3: RemoveTxd set it to 0 (patch 193)
 		CTxdStore::SetCurrentTxd(Slot);
 		Sprite[0].SetTexture("font2", "font2_mask");
 		if (set == FONT_LANGSET_JAPANESE) {
@@ -512,6 +517,12 @@ CFont::Shutdown(void)
 	Slot = -1;
 #else
 	CTxdStore::RemoveTxdSlot(CTxdStore::FindTxdSlot("fonts"));
+#endif
+#ifdef PS3_EXTRA_LANGUAGES
+	if (ps3Font3Slot != -1) {
+		CTxdStore::RemoveTxdSlot(ps3Font3Slot);
+		ps3Font3Slot = -1;
+	}
 #endif
 }
 
