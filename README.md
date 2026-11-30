@@ -13,7 +13,7 @@ converted from your own copy. It is the sibling of
 [reVC-PS3](https://github.com/stingziz0u/reVC-PS3) (GTA Vice City), and
 shares their PS3 layer.
 
-> **Status: 1.5.2 alpha.** The game can be **finished at 100%** on a real
+> **Status: 1.5.3 alpha.** The game can be **finished at 100%** on a real
 > PS3: every mission and side activity, 100% in the game's stats. reLCS
 > itself is still a work in progress, and this is still an alpha of the
 > port: **expect some bugs and odd things**, and please report them with
@@ -22,9 +22,8 @@ shares their PS3 layer.
 >
 >
 > **Known issues:**
-> - **Polish and Russian** (new in 1.5.1) haven't been tried with a real LCS
->   translation yet: each one needs the translation's `.gxt` and its font.
->   See [Languages](#languages) to try one.
+> - **Polish** hasn't been tried with a real LCS translation yet (Russian
+>   has, since 1.5.3). See [Languages](#languages).
 > - Some LOD buildings can still pop in at a distance.
 > - Thin dark lines on some buildings flicker as the camera moves (two
 >   surfaces at the same depth).
@@ -41,6 +40,17 @@ Liberty City Stories for PS2, converted with the
 (see [Installation](#installation)). The PKG only has the program, its icon
 and two res-PS3 files (the PlayStation button icons and the controller
 picture of the settings page).
+
+## What's new in 1.5.3
+
+- **Russian translations work** (tried with one made for reLCS PC):
+  - its letter widths (`data/fonts_r.dat`) are used;
+  - the titles' font is taken from the game's `fonts.txd` when the
+    translation's font has none;
+  - the game no longer freezes on a black screen at the first help message
+    (outside Salvatore's): the PC texts' controls (`~k~~VEHICLE_ENTER_EXIT~`)
+    are shown as the PS3 buttons;
+  - leaving to the XMB with the translation no longer ends in an error.
 
 ## What's new in 1.5.2
 
@@ -146,7 +156,7 @@ else plays as the original):
 1. Convert your copy of GTA Liberty City Stories for PS2 with the
    [reLCS Asset Converter](https://github.com/knackers4/res/releases/download/relcs/reLCSAssetConverter.exe)
    (on a PC).
-2. Install `res-ps3-1.5.2-alpha.pkg` on a PS3 with homebrew support (CFW or
+2. Install `res-ps3-1.5.3-alpha.pkg` on a PS3 with homebrew support (CFW or
    HEN), e.g. copy it by FTP and install it with the package manager. It
    appears in the XMB as **reLCS**.
 3. The PKG creates `/dev_hdd0/game/RESPS3000/USRDIR` with these empty
@@ -185,8 +195,8 @@ and unconverted assets from other games or platforms don't.
 
 ### Languages
 
-Polish and Russian can be added (since 1.5.1), but they haven't been tried
-with a real translation yet (see the known issues). To try one:
+Polish and Russian can be added (since 1.5.1). Russian has been tried with
+a real translation made for reLCS PC; Polish not yet. To add one:
 
 1. Copy the translation's text to `text`: `polish.gxt` or `russian.gxt`.
    It must be made for LCS: a GTA III `.gxt` isn't offered (the log says
@@ -195,7 +205,10 @@ with a real translation yet (see the known issues). To try one:
    or `fonts_r.txd` (Russian). Translations draw their letters in their own
    font: without it the game's `fonts.txd` is used and the text comes out in
    Latin letters (Russian looks like accented Latin).
-3. Choose it in **Options → Language**.
+3. If the translation brings its letter widths, copy them to `data`:
+   `fonts_p.dat` or `fonts_r.dat` (the PC `fonts.dat` format). Without
+   them the letters are spaced as the English ones.
+4. Choose it in **Options → Language**.
 
 Japanese isn't supported: the game has no renderer for its letters (the log
 says when a `japanese.gxt` is found).
