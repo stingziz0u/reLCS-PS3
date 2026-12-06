@@ -1036,6 +1036,12 @@ CFont::GetNumberLines(float xstart, float ystart, wchar *s)
 		x = xstart;
 	y = ystart;
 
+	// PS3: a word wider than the line (a translation's "Frein/marche", the
+	// pad picture's labels have 60-100 px) went to a new line forever: the
+	// game hung in the GAMEPAD SETTINGS page. As in PrintString, a line takes
+	// at least one word.
+	bool first = true;
+
 	while(*s){
 #ifdef FIX_BUGS
 		float f = Details.centre ? Details.centreSize :
@@ -1050,7 +1056,7 @@ CFont::GetNumberLines(float xstart, float ystart, wchar *s)
 			f -= SCREEN_SCALE_X(21.0f * 2.0f);
 #endif
 
-		if(x + GetStringWidth(s) > f){
+		if(x + GetStringWidth(s) > f && !first){
 #ifdef MORE_LANGUAGES
 			if (IsJapanese())
 			{
@@ -1064,6 +1070,7 @@ CFont::GetNumberLines(float xstart, float ystart, wchar *s)
 			else
 				x = xstart;
 			n++;
+			first = true;
 			// Why even?
 #ifdef MORE_LANGUAGES
 			if (IsJapanese())
@@ -1073,6 +1080,7 @@ CFont::GetNumberLines(float xstart, float ystart, wchar *s)
 				y += 32.0f * Details.scaleY * 0.5f + 2.0f * Details.scaleY;
 		}else{
 			// still space in current line
+			first = false;
 			t = GetNextSpace(s);
 			if(*t == '\0'){
 				// end of string
@@ -1132,8 +1140,9 @@ CFont::GetTextRect(CRect *rect, float xstart, float ystart, wchar *s)
 #else
 		float xEnd = (Details.centre ? Details.centreSize : Details.wrapX);
 #endif
+		bool first = true;	// PS3: a line takes at least one word (GetNumberLines)
 		while(*s){
-			if(x + GetStringWidth(s) > xEnd){
+			if(x + GetStringWidth(s) > xEnd && !first){
 				// reached end of line
 				if(x > maxlength)
 					maxlength = x;
@@ -1142,9 +1151,11 @@ CFont::GetTextRect(CRect *rect, float xstart, float ystart, wchar *s)
 				else
 					x = xstart;
 				numLines++;
+				first = true;
 				y += 32.0f * Details.scaleY * 0.5f + 2.0f * Details.scaleY;
 			}else{
 				// still space in current line
+				first = false;
 				t = GetNextSpace(s);
 				if(*t == '\0'){
 					// end of string
