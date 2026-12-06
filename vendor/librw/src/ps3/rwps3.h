@@ -271,6 +271,7 @@ extern bool splitInline, splitNoWait, splitNop;
 void splitInlineCopy(void);	// patch 172: [hang] lines	// patch 172: called before a frame is presented	// patch 170: the part recorded so far called from the ring now, the ring kicked
 extern bool leedsFullAlpha;	// patch 167: buildings' materials at alpha 255 (USRDIR/glassalpha.txt: their own)
 extern uint32 leedsFullAlphaCount;
+extern int leedsFading;	// patch 195: a distance fade's draw going on (VisibilityPlugins): instancing leaves the alpha alone
 // patch 163 (render split): the draw state is one per thread; a second
 // thread starts from a copy of the game thread's (a buffer of
 // drawContextSize() bytes, saveDrawContext on the game thread,
