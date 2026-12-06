@@ -351,6 +351,13 @@ static void leedsRenderCB(Atomic *atomic, InstanceDataHeader *header);
 // USRDIR/glassalpha.txt: the models' own alpha, as before.
 bool leedsFullAlpha = true;
 uint32 leedsFullAlphaCount;
+// patch 195: set by CVisibilityPlugins around a fading model's draw. A model
+// is instanced by its first draw, and a far one's first draw is a fade's: its
+// materials then hold the fade's alpha, not their own. Setting them to 255
+// here drew that first frame solid (the distant buildings and trees that
+// popped in at full strength for a frame, then faded in: issue #9). The fade
+// sets them to 255 after its draw anyway, which is what this is for.
+int leedsFading;
 
 static void
 leedsAlphaToFull(Geometry *geo)
@@ -396,8 +403,8 @@ instance(rw::ObjPipeline *rwpipe, Atomic *atomic)
 		uint64 t0 = texProfNow();
 		geo->instData = instanceMesh(rwpipe, geo);
 		pipe->instanceCB(geo, (InstanceDataHeader*)geo->instData, 0);
-		if(leedsFullAlpha && pipe->renderCB == leedsRenderCB)
-			leedsAlphaToFull(geo);	// patch 167
+		if(leedsFullAlpha && !leedsFading && pipe->renderCB == leedsRenderCB)
+			leedsAlphaToFull(geo);	// patch 167 (not in a fade's draw: patch 195)
 		uint64 dt = texProfNow() - t0;
 		texProfile.instUs += dt;
 		texProfile.instCount++;

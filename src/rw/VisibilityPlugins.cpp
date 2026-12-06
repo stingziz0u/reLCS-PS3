@@ -534,7 +534,13 @@ CVisibilityPlugins::RenderAlphaAtomic(RpAtomic *atomic, int alpha)
 	rw::c3d::setEntityRenderStyle(previous);
 #else
 	RpGeometryForAllMaterials(geo, SetAlphaCB, (void*)alpha);
+#ifdef __PS3__
+	rw::ps3::leedsFading++;	// patch 195: an instancing in this draw keeps the fade
+#endif
 	RENDERCALLBACK(atomic);
+#ifdef __PS3__
+	rw::ps3::leedsFading--;
+#endif
 	RpGeometryForAllMaterials(geo, SetAlphaCB, (void*)255);
 #endif
 	RpGeometrySetFlags(geo, flags);
@@ -610,7 +616,13 @@ CVisibilityPlugins::RenderFadingAtomic(RpAtomic *atomic, float camdist, float lo
 		RpGeometryForAllMaterials(geo, SetAlphaCB, (void*)alpha);
 		if(geo != RpAtomicGetGeometry(atomic))
 			RpAtomicSetGeometry(atomic, geo, rpATOMICSAMEBOUNDINGSPHERE); // originally 5 (mistake?)
+#ifdef __PS3__
+		rw::ps3::leedsFading++;	// patch 195: an instancing in this draw keeps the fade
+#endif
 		RENDERCALLBACK(atomic);
+#ifdef __PS3__
+		rw::ps3::leedsFading--;
+#endif
 		RpGeometryForAllMaterials(geo, SetAlphaCB, (void*)255);
 #endif
 		RpGeometrySetFlags(geo, flags);
