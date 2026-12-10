@@ -100,7 +100,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity_out(pPed, "GET_CHAR_WEAPON_IN_SLOT", GET_INTEGER_PARAM(0), 3);
 		SET_INTEGER_PARAM(0, pPed->GetWeapon(GET_INTEGER_PARAM(1) - 1).m_eWeaponType);
 		SET_INTEGER_PARAM(1, pPed->GetWeapon(GET_INTEGER_PARAM(1) - 1).m_nAmmoTotal);
 		SET_INTEGER_PARAM(2, CPickups::ModelForWeapon((eWeaponType)GET_INTEGER_PARAM(0)));
@@ -130,7 +130,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CVehicle* pVehicle = CPools::GetVehiclePool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pVehicle);
+		script_entity(pVehicle, "SET_CAR_FORWARD_SPEED", GET_INTEGER_PARAM(0));
 		float speed = GET_FLOAT_PARAM(1) / GAME_SPEED_TO_CARAI_SPEED;
 		pVehicle->SetMoveSpeed(pVehicle->GetForward() * speed);
 		if (pVehicle->IsRealHeli() && pVehicle->IsCar())
@@ -154,7 +154,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CVehicle* pVehicle = CPools::GetVehiclePool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pVehicle);
+		script_entity(pVehicle, "MARK_CAR_AS_CONVOY_CAR", GET_INTEGER_PARAM(0));
 		pVehicle->bPartOfConvoy = GET_INTEGER_PARAM(1);
 		return 0;
 	}
@@ -186,7 +186,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "SET_CHAR_OBJ_WALK_TO_CHAR", GET_INTEGER_PARAM(0));
 		CPed* pTargetPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(1));
 		script_assert(pTargetPed);
 		pPed->bScriptObjectiveCompleted = false;
@@ -198,7 +198,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 4);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity_out(pPed, "GET_OFFSET_FROM_CHAR_IN_WORLD_COORDS", GET_INTEGER_PARAM(0), 3);
 		CVector result = Multiply3x3(pPed->GetMatrix(), GET_VECTOR_PARAM(1)) + pPed->GetPosition();
 		SET_VECTOR_PARAM(0, result);
 		StoreParameters(&m_nIp, 3);
@@ -208,7 +208,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity_cond(pPed, "HAS_CHAR_BEEN_PHOTOGRAPHED", GET_INTEGER_PARAM(0));
 		bool result = false;
 		if (pPed->bHasBeenPhotographed) {
 			result = true;
@@ -221,7 +221,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "SET_CHAR_OBJ_AIM_GUN_AT_CHAR", GET_INTEGER_PARAM(0));
 		CPed* pTargetPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(1));
 		script_assert(pTargetPed);
 		pPed->bScriptObjectiveCompleted = false;
@@ -341,7 +341,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "FREEZE_CHAR_POSITION", GET_INTEGER_PARAM(0));
 		pPed->bIsFrozen = GET_INTEGER_PARAM(1);
 		return 0;
 	}
@@ -349,7 +349,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "SET_CHAR_DROWNS_IN_WATER", GET_INTEGER_PARAM(0));
 		pPed->bDrownsInWater = GET_INTEGER_PARAM(1);
 		return 0;
 	}
@@ -357,7 +357,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CObject* pObject = CPools::GetObjectPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pObject);
+		script_entity(pObject, "SET_OBJECT_RECORDS_COLLISIONS", GET_INTEGER_PARAM(0));
 		pObject->bUseCollisionRecords = GET_INTEGER_PARAM(1);
 		return 0;
 	}
@@ -365,7 +365,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CObject* pObject = CPools::GetObjectPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pObject);
+		script_entity_cond(pObject, "HAS_OBJECT_COLLIDED_WITH_ANYTHING", GET_INTEGER_PARAM(0));
 		UpdateCompareFlag(pObject->m_nCollisionRecords != 0);
 		return 0;
 	}
@@ -382,7 +382,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity_out(pPed, "GET_CHAR_ARMOUR", GET_INTEGER_PARAM(0), 1);
 		SET_INTEGER_PARAM(0, pPed->m_fArmour);
 		StoreParameters(&m_nIp, 1);
 		return 0;
@@ -392,7 +392,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CVehicle* pVehicle = CPools::GetVehiclePool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pVehicle);
+		script_entity(pVehicle, "SET_HELI_STABILISER", GET_INTEGER_PARAM(0));
 		pVehicle->bHeliMinimumTilt = GET_INTEGER_PARAM(1);
 		return 0;
 	}
@@ -400,7 +400,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CVehicle* pVehicle = CPools::GetVehiclePool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pVehicle);
+		script_entity(pVehicle, "SET_CAR_STRAIGHT_LINE_DISTANCE", GET_INTEGER_PARAM(0));
 		pVehicle->AutoPilot.m_nSwitchDistance = GET_INTEGER_PARAM(1);
 		return 0;
 	}
@@ -454,7 +454,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 3);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "SET_CHAR_CROUCH", GET_INTEGER_PARAM(0));
 		if (GET_INTEGER_PARAM(1)) {
 			pPed->bCrouchWhenShooting = true;
 			pPed->SetDuck(GET_INTEGER_PARAM(2), true);
@@ -519,7 +519,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity_cond(pPed, "IS_CHAR_WAITING_FOR_WORLD_COLLISION", GET_INTEGER_PARAM(0));
 		UpdateCompareFlag(pPed->bIsStaticWaitingForCollision);
 		return 0;
 	}
@@ -527,7 +527,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CVehicle* pVehicle = CPools::GetVehiclePool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pVehicle);
+		script_entity_cond(pVehicle, "IS_CAR_WAITING_FOR_WORLD_COLLISION", GET_INTEGER_PARAM(0));
 		UpdateCompareFlag(pVehicle->bIsStaticWaitingForCollision);
 		return 0;
 	}
@@ -536,7 +536,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CObject* pObject = CPools::GetObjectPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pObject);
+		script_entity_cond(pObject, "IS_OBJECT_WAITING_FOR_WORLD_COLLISION", GET_INTEGER_PARAM(0));
 		UpdateCompareFlag(pObject->bIsStaticWaitingForCollision);
 		return 0;
 	}
@@ -560,7 +560,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 3);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "SET_CHAR_AS_PLAYER_FRIEND", GET_INTEGER_PARAM(0));
 		pPed->bIsPlayerFriend = GET_INTEGER_PARAM(2);
 		return 0;
 	}
@@ -648,7 +648,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity_cond(pPed, "IS_CHAR_OBJ_NO_OBJ", GET_INTEGER_PARAM(0));
 		UpdateCompareFlag(pPed->m_prevObjective == OBJECTIVE_NONE && pPed->m_objective == OBJECTIVE_NONE);
 		return 0;
 	}
@@ -676,7 +676,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 3);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "SET_CHAR_OBJ_SPRINT_TO_COORD", GET_INTEGER_PARAM(0));
 		CVector pos;
 		pos.x = GET_FLOAT_PARAM(1);
 		pos.y = GET_FLOAT_PARAM(2);
@@ -744,7 +744,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity_cond(pPed, "IS_CHAR_LEAVING_VEHICLE_TO_DIE", GET_INTEGER_PARAM(0));
 		UpdateCompareFlag(pPed->m_objective == OBJECTIVE_LEAVE_CAR_AND_DIE);
 		return 0;
 	}
@@ -752,7 +752,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CObject* pObject = CPools::GetObjectPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pObject);
+		script_entity(pObject, "SORT_OUT_OBJECT_COLLISION_WITH_CAR", GET_INTEGER_PARAM(0));
 		pObject->m_pCollidingEntity = CPools::GetVehiclePool()->GetAt(GET_INTEGER_PARAM(1));
 		return 0;
 	}
@@ -761,7 +761,7 @@ int8 CRunningScript::ProcessCommands1200To1299(int32 command)
 	{
 		CollectParameters(&m_nIp, 5);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity_cond(pPed, "IS_CHAR_WANDER_PATH_CLEAR", GET_INTEGER_PARAM(0));
 		UpdateCompareFlag(CWorld::IsWanderPathClear(pPed->GetPosition(), GET_VECTOR_PARAM(0), GET_FLOAT_PARAM(3), 4));
 		return 0;
 	}
@@ -836,7 +836,7 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CVehicle* pVehicle = CPools::GetVehiclePool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pVehicle);
+		script_entity(pVehicle, "FREEZE_CAR_POSITION", GET_INTEGER_PARAM(0));
 		pVehicle->bIsFrozen = GET_INTEGER_PARAM(1);
 		pVehicle->bInfiniteMass = GET_INTEGER_PARAM(1);
 		return 0;
@@ -970,7 +970,7 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "SET_CHAR_STAY_IN_CAR_WHEN_JACKED", GET_INTEGER_PARAM(0));
 		pPed->bStayInCarOnJack = GET_INTEGER_PARAM(1);
 		return 0;
 	}
@@ -1035,7 +1035,7 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "SET_CHAR_IN_PLAYERS_GROUP_CAN_FIGHT", GET_INTEGER_PARAM(0));
 		pPed->bDontFight = !GET_INTEGER_PARAM(1);
 		return 0;
 	}
@@ -1043,7 +1043,7 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "CLEAR_CHAR_WAIT_STATE", GET_INTEGER_PARAM(0));
 		pPed->ClearWaitState();
 		return 0;
 	}
@@ -1081,7 +1081,7 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CVehicle* pVehicle = CPools::GetVehiclePool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pVehicle);
+		script_entity(pVehicle, "SET_CAN_BURST_CAR_TYRES", GET_INTEGER_PARAM(0));
 		pVehicle->bTyresDontBurst = !GET_INTEGER_PARAM(1);
 		return 0;
 	}
@@ -1160,7 +1160,7 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "CLEAR_CHAR_FOLLOW_PATH", GET_INTEGER_PARAM(0));
 		if (pPed->GetPedState() == PED_FOLLOW_PATH) {
 			pPed->RestorePreviousState();
 			pPed->ClearFollowPath();
@@ -1171,7 +1171,7 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "SET_CHAR_CAN_BE_SHOT_IN_VEHICLE", GET_INTEGER_PARAM(0));
 		pPed->bCanBeShotInVehicle = GET_INTEGER_PARAM(1);
 		return 0;
 	}
@@ -1219,7 +1219,7 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CObject* pObject = CPools::GetObjectPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pObject);
+		script_entity(pObject, "FREEZE_OBJECT_POSITION", GET_INTEGER_PARAM(0));
 		pObject->bIsFrozen = GET_INTEGER_PARAM(1);
 		pObject->bInfiniteMass = GET_INTEGER_PARAM(1);
 		return 0;
@@ -1367,7 +1367,7 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "SET_CHAR_IGNORE_THREATS_BEHIND_OBJECTS", GET_INTEGER_PARAM(0));
 		pPed->bIgnoreThreatsBehindObjects = GET_INTEGER_PARAM(1);
 		return 0;
 	}
@@ -1408,7 +1408,7 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CObject* pObject = CPools::GetObjectPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pObject);
+		script_entity(pObject, "SET_OBJECT_AREA_VISIBLE", GET_INTEGER_PARAM(0));
 		pObject->m_area = GET_INTEGER_PARAM(1);
 		return 0;
 	}
@@ -1417,7 +1417,7 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "SET_CHAR_NEVER_TARGETTED", GET_INTEGER_PARAM(0));
 		pPed->bNeverEverTargetThisPed = GET_INTEGER_PARAM(1);
 		return 0;
 	}
@@ -1438,7 +1438,7 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "SET_CHAR_CROUCH_WHEN_THREATENED", GET_INTEGER_PARAM(0));
 		pPed->bCrouchWhenScared = true;
 		return 0;
 	}
@@ -1446,7 +1446,7 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity_cond(pPed, "IS_CHAR_IN_ANY_POLICE_VEHICLE", GET_INTEGER_PARAM(0));
 		UpdateCompareFlag(pPed->bInVehicle && pPed->m_pMyVehicle &&
 			pPed->m_pMyVehicle->IsLawEnforcementVehicle() &&
 			pPed->m_pMyVehicle->GetModelIndex() != MI_PREDATOR);
@@ -1490,7 +1490,7 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity_cond(pPed, "IS_CHAR_STUCK", GET_INTEGER_PARAM(0));
 		UpdateCompareFlag(pPed->m_nWaitState == WAITSTATE_STUCK);
 		return 0;
 	}
@@ -1504,7 +1504,7 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "SET_CHAR_STOP_SHOOT_DONT_SEEK_ENTITY", GET_INTEGER_PARAM(0));
 		if (GET_INTEGER_PARAM(1)) {
 			pPed->bKindaStayInSamePlace = true;
 			pPed->bStopAndShoot = true;
@@ -1520,7 +1520,7 @@ int8 CRunningScript::ProcessCommands1300To1399(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CVehicle* pVehicle = CPools::GetVehiclePool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pVehicle);
+		script_entity(pVehicle, "FREEZE_CAR_POSITION_AND_DONT_LOAD_COLLISION", GET_INTEGER_PARAM(0));
 		if (GET_INTEGER_PARAM(1)) {
 			pVehicle->bIsFrozen = true;
 			pVehicle->bInfiniteMass = true;

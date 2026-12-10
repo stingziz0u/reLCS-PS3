@@ -132,7 +132,7 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 	{
 		CollectParameters(&m_nIp, 5);
 		CObject* pObject = CPools::GetObjectPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pObject);
+		script_entity(pObject, "ATTACH_OBJECT_TO_CAR", GET_INTEGER_PARAM(0));
 		CVehicle* pVehicle = CPools::GetVehiclePool()->GetAt(GET_INTEGER_PARAM(1));
 		script_assert(pVehicle);
 		CVector offset = GET_VECTOR_PARAM(2);
@@ -143,7 +143,7 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CObject* pObject = CPools::GetObjectPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pObject);
+		script_entity(pObject, "DETACH_OBJECT_FROM_CAR", GET_INTEGER_PARAM(0));
 		// if (pObject && pObject->m_pAttachedTo)
 		//	pObject->DettachObjectFromEntity();
 		return 0;
@@ -228,7 +228,7 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "OVERRIDE_CHAR_MOVE_ANIM", GET_INTEGER_PARAM(0));
 		pPed->bOverrideMoveAnim = true;
 		return 0;
 	}
@@ -262,7 +262,7 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CObject* pObject = CPools::GetObjectPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pObject);
+		script_entity_out(pObject, "GET_OBJECT_ORIENTATION", GET_INTEGER_PARAM(0), 3);
 		SET_FLOAT_PARAM(1, LimitAngleOnCircle(RADTODEG(Asin(pObject->GetForward().z))));
 		SET_FLOAT_PARAM(2, LimitAngleOnCircle(RADTODEG(Atan2(-pObject->GetForward().x, pObject->GetForward().y))));
 		SET_FLOAT_PARAM(0, LimitAngleOnCircle(RADTODEG(Atan2(-pObject->GetRight().z, pObject->GetUp().z))));
@@ -273,7 +273,7 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 	{
 		CollectParameters(&m_nIp, 4);
 		CObject* pObject = CPools::GetObjectPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pObject);
+		script_entity(pObject, "SET_OBJECT_ORIENTATION", GET_INTEGER_PARAM(0));
 		pObject->SetOrientation(DEGTORAD(GET_FLOAT_PARAM(2)), DEGTORAD(GET_FLOAT_PARAM(1)), DEGTORAD(GET_FLOAT_PARAM(3)));
 		return 0;
 	}
@@ -406,7 +406,7 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "SET_CHAR_CAN_BE_TARGETTED_BY_LEADER", GET_INTEGER_PARAM(0));
 		pPed->bCanBeTargettedByLeader = GET_INTEGER_PARAM(1) != 0;
 		return 0;
 	}
@@ -440,7 +440,7 @@ int8 CRunningScript::ProcessCommands1600To1699(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CVehicle* pVehicle = CPools::GetVehiclePool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pVehicle);
+		script_entity(pVehicle, "SET_CAR_IS_REWARD", GET_INTEGER_PARAM(0));
 		pVehicle->bRewardVehicle = (GET_INTEGER_PARAM(1) != 0);
 		return 0;
 	}

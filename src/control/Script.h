@@ -40,6 +40,14 @@ void ScriptBroken(const char *file, int line);
 // cleanup deleted...): on the PS3 the script stops instead of using nil
 #define script_check(p) do { if (!(p)) { script_bad(); return 0; } } while(0)
 #define script_checkv(p) do { if (!(p)) { script_bad(); return; } } while(0)
+// issue #10: a setter on a ped/car/object that isn't there is skipped (Script.cpp)
+void ScriptNoEntity(const char *command, int32 handle);
+#define script_entity(p, command, handle) do { if (!(p)) { ScriptNoEntity(command, handle); return 0; } } while(0)
+// the same for a question about it: the answer is "no"
+#define script_entity_cond(p, command, handle) do { if (!(p)) { ScriptNoEntity(command, handle); UpdateCompareFlag(false); return 0; } } while(0)
+// and for a number read from it: zeros, written to the command's n outputs
+#define script_entity_out(p, command, handle, n) do { if (!(p)) { ScriptNoEntity(command, handle); \
+	for (int _o = 0; _o < (n); _o++) ScriptParams[_o] = 0; StoreParameters(&m_nIp, (n)); return 0; } } while(0)
 // patch 50: what a mission asks of the world (Script.cpp)
 class CRunningScript;
 void PS3_ScriptCarQuery(CRunningScript *s, const char *what, int32 handle, int32 marked, float x1, float y1, float x2, float y2, int32 model);
@@ -51,6 +59,9 @@ extern bool gPS3ChaosMission;
 #define script_bad() script_assert(0)
 #define script_check(p) script_assert(p)
 #define script_checkv(p) script_assert(p)
+#define script_entity(p, command, handle) script_assert(p)
+#define script_entity_cond(p, command, handle) script_assert(p)
+#define script_entity_out(p, command, handle, n) script_assert(p)
 #endif
 
 #define PICKUP_PLACEMENT_OFFSET (0.5f)
