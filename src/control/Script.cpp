@@ -1138,6 +1138,41 @@ PS3_LogMissionLoop(void)
 			PS3_LogMissionScript(s);
 }
 
+// issue #10: a command on a ped, car or object that doesn't exist (any more)
+// wrote through nil and the game went back to the XMB. A loaded game's
+// scripts keep the handles they had when it was saved, but only the player
+// is in the save's ped pool: a script that had a ped of its own when the
+// game was saved (ambtaxi, SET_CHAR_RUNNING) found nothing on the first
+// frame after the load, every time. Commands that have already read all
+// their parameters now go on without the entity:
+// - script_entity: the ones that only change it are skipped;
+// - script_entity_cond: a question about it answers "no";
+// - script_entity_out: numbers read from it (coordinates, heading,
+//   health...) come out as zeros.
+// Commands that make an entity or give back a handle aren't among them. The
+// script goes on from the right place. Logged once per script and place.
+void
+ScriptNoEntity(const char *command, int32 handle)
+{
+	static struct { CRunningScript *script; uint32 ip; } seen[32];
+	static int numSeen;
+	uint32 ip = pScriptRunning ? pScriptRunning->m_nIp : 0;
+	for (int i = 0; i < numSeen; i++)
+		if (seen[i].script == pScriptRunning && seen[i].ip == ip)
+			return;
+	if (numSeen < (int)ARRAY_SIZE(seen)) {
+		seen[numSeen].script = pScriptRunning;
+		seen[numSeen].ip = ip;
+		numSeen++;
+	}
+	char name[9];
+	memset(name, 0, sizeof(name));
+	if (pScriptRunning)
+		memcpy(name, pScriptRunning->m_abScriptName, 8);
+	PS3_Logf("[script] %s: %s on handle %d, which doesn't exist (ip %u): skipped",
+	         name, command, (int)handle, ip);
+}
+
 void
 ScriptBroken(const char *file, int line)
 {
@@ -4328,7 +4363,7 @@ int8 CRunningScript::ProcessCommands200To299(int32 command)
 	{
 		CollectParameters(&m_nIp, 3);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "ADD_AMMO_TO_CHAR", GET_INTEGER_PARAM(0));
 		pPed->GrantAmmo((eWeaponType)GET_INTEGER_PARAM(1), GET_INTEGER_PARAM(2));
 		return 0;
 	}
@@ -4380,7 +4415,7 @@ int8 CRunningScript::ProcessCommands200To299(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "SET_CHAR_THREAT_SEARCH", GET_INTEGER_PARAM(0));
 		pPed->m_fearFlags |= GET_INTEGER_PARAM(1);
 		return 0;
 	}
@@ -4389,7 +4424,7 @@ int8 CRunningScript::ProcessCommands200To299(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "SET_CHAR_OBJ_NO_OBJ", GET_INTEGER_PARAM(0));
 		pPed->bScriptObjectiveCompleted = false;
 		pPed->ClearObjective();
 		return 0;
@@ -4421,7 +4456,7 @@ int8 CRunningScript::ProcessCommands200To299(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity_cond(pPed, "HAS_CHAR_SPOTTED_PLAYER", GET_INTEGER_PARAM(0));
 		UpdateCompareFlag(pPed->OurPedCanSeeThisOne(CWorld::Players[GET_INTEGER_PARAM(1)].m_pPed));
 		return 0;
 	}
@@ -4437,7 +4472,7 @@ int8 CRunningScript::ProcessCommands200To299(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity_cond(pPed, "IS_CHAR_OBJECTIVE_PASSED", GET_INTEGER_PARAM(0));
 		UpdateCompareFlag(pPed->bScriptObjectiveCompleted);
 		return 0;
 	}

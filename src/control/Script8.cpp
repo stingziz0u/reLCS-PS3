@@ -145,7 +145,7 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "CLEAR_CHAR_ICE_CREAM_PURCHASE", GET_INTEGER_PARAM(0));
 		if (pPed->m_attractor)
 			GetPedAttractorManager()->DeRegisterPed(pPed, pPed->m_attractor);
 		return 0;
@@ -157,7 +157,7 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity_cond(pPed, "HAS_CHAR_ATTEMPTED_ATTRACTOR", GET_INTEGER_PARAM(0));
 		UpdateCompareFlag(pPed->bHasAlreadyUsedAttractor);
 		return 0;
 	}
@@ -165,7 +165,7 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CVehicle* pVehicle = CPools::GetVehiclePool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pVehicle);
+		script_entity(pVehicle, "SET_LOAD_COLLISION_FOR_CAR_FLAG", GET_INTEGER_PARAM(0));
 		if (GET_INTEGER_PARAM(1)) {
 			pVehicle->bDontLoadCollision = false;
 			if (m_bMissionFlag) {
@@ -188,7 +188,7 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "SET_LOAD_COLLISION_FOR_CHAR_FLAG", GET_INTEGER_PARAM(0));
 		if (GET_INTEGER_PARAM(1)) {
 			pPed->bDontLoadCollision = false;
 			if (m_bMissionFlag) {
@@ -218,7 +218,7 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity_cond(pPed, "HAS_CHAR_BOUGHT_ICE_CREAM", GET_INTEGER_PARAM(0));
 		UpdateCompareFlag(pPed->bBoughtIceCream);
 		return 0;
 	}
@@ -316,7 +316,7 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "SET_CHAR_FRIGHTENED_IN_JACKED_CAR", GET_INTEGER_PARAM(0));
 		pPed->bHeldHostageInCar = GET_INTEGER_PARAM(1);
 		pPed->b1A4_2 = GET_INTEGER_PARAM(1);
 		return 0;
@@ -325,7 +325,7 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CVehicle* pVehicle = CPools::GetVehiclePool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pVehicle);
+		script_entity(pVehicle, "SET_VEHICLE_TO_FADE_IN", GET_INTEGER_PARAM(0));
 		CVisibilityPlugins::SetClumpAlpha(pVehicle->GetClump(), GET_INTEGER_PARAM(1));
 		return 0;
 	}
@@ -350,7 +350,7 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity_cond(pPed, "IS_CHAR_DUCKING", GET_INTEGER_PARAM(0));
 		UpdateCompareFlag(RpAnimBlendClumpGetAssociation(pPed->GetClump(), ANIM_STD_DUCK_DOWN) != nil);
 		return 0;
 	}
@@ -557,7 +557,7 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CVehicle* pVehicle = CPools::GetVehiclePool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pVehicle);
+		script_entity_cond(pVehicle, "IS_CAR_AUTOMOBILE", GET_INTEGER_PARAM(0));
 		UpdateCompareFlag(pVehicle->GetModelIndex() >= MI_FIRST_VEHICLE && pVehicle->GetModelIndex() < MI_FERRY);
 		return 0;
 	}
@@ -565,7 +565,7 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CVehicle* pVehicle = CPools::GetVehiclePool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pVehicle);
+		script_entity_cond(pVehicle, "IS_CAR_BIKE", GET_INTEGER_PARAM(0));
 		UpdateCompareFlag(pVehicle->GetModelIndex() >= MI_ANGEL && pVehicle->GetModelIndex() <= MI_SANCHEZ);
 		return 0;
 	}
@@ -574,7 +574,7 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CVehicle* pVehicle = CPools::GetVehiclePool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pVehicle);
+		script_entity_cond(pVehicle, "IS_CAR_PLANE", GET_INTEGER_PARAM(0));
 		UpdateCompareFlag(pVehicle->GetModelIndex() >= MI_AIRTRAIN && pVehicle->GetModelIndex() <= MI_DEADDODO);
 		return 0;
 	}
@@ -582,7 +582,7 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CVehicle* pVehicle = CPools::GetVehiclePool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pVehicle);
+		script_entity_cond(pVehicle, "IS_CAR_HELI", GET_INTEGER_PARAM(0));
 		UpdateCompareFlag(pVehicle->GetModelIndex() >= MI_ESCAPE && pVehicle->GetModelIndex() <= MI_CHOPPER);
 		return 0;
 	}
@@ -605,7 +605,7 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "SET_CHAR_ONLY_ALLOWED_TO_SIT_BEHIND", GET_INTEGER_PARAM(0));
 		pPed->bOnlyAllowedToSitBehind = GET_INTEGER_PARAM(1);
 		return 0;
 	}
@@ -658,7 +658,7 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 	{
 		CollectParameters(&m_nIp, 1);
 		CVehicle* pVehicle = CPools::GetVehiclePool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pVehicle);
+		script_entity_cond(pVehicle, "IS_CAR_DRIVER_BEING_JACKED", GET_INTEGER_PARAM(0));
 		UpdateCompareFlag(pVehicle->bIsBeingCarJacked);
 		return 0;
 	}
@@ -666,7 +666,7 @@ int8 CRunningScript::ProcessCommands1400To1499(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		CPed* pPed = CPools::GetPedPool()->GetAt(GET_INTEGER_PARAM(0));
-		script_assert(pPed);
+		script_entity(pPed, "SET_CHAR_ONLY_ALLOWED_TO_SIT_IN_FRONT", GET_INTEGER_PARAM(0));
 		pPed->bOnlyAllowedToSitInFront = GET_INTEGER_PARAM(1);
 		return 0;
 	}
