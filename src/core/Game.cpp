@@ -1156,6 +1156,10 @@ void CGame::InitialiseWhenRestarting(void)
 			gRestoreCallahanPMState =
 				*CTheScripts::GetPointerToScriptVariable(4492) != 0;
 			gRestoreCallahanAfterLoad = true;
+#ifdef __PS3__
+			PS3_Logf("[load] Callahan bridge to restore: BM half %d, PM half %d (1 = ramps)",
+			         (int)gRestoreCallahanBMState, (int)gRestoreCallahanPMState);
+#endif
 			CTrain::InitTrains();
 			CPlane::InitPlanes();
 		}
@@ -1217,6 +1221,23 @@ void CGame::Process(void)
 		}
 		FrontEndMenuManager.m_bWantToLoad = false;
 	}
+#ifdef __PS3__
+	// The block above never runs on the PS3: ps3.cpp clears m_bWantToLoad
+	// right after InitialiseWhenRestarting, since LoadAllScripts already
+	// brought back every saved script, MAIN included (StartTestScript would
+	// start a second MAIN from the game's beginning). Its Callahan part was
+	// lost with it: after any load the bridge stayed in the construction
+	// phase the save's building swaps put back, without the ramps that
+	// "Driving Mr. Leone" opens (issue #11). Done here, on the first frame
+	// after the load, before the scripts run.
+	if (gRestoreCallahanAfterLoad) {
+		ApplyLCSWorldBuildingSwap(2, gRestoreCallahanBMState);
+		ApplyLCSWorldBuildingSwap(4, gRestoreCallahanPMState);
+		gRestoreCallahanAfterLoad = false;
+		PS3_Logf("[load] Callahan bridge restored: BM half %d, PM half %d",
+		         (int)gRestoreCallahanBMState, (int)gRestoreCallahanPMState);
+	}
+#endif
 	PS3_GAME_STEP("CPad::UpdatePads");
 	CPad::UpdatePads();
 #ifdef USE_CUSTOM_ALLOCATOR
