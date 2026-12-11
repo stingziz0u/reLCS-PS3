@@ -309,23 +309,23 @@ ApplyLCSWorldBuildingSwap(int32 group, int32 state)
 	(void)state;
 }
 
-/* After a load: puts the Callahan bridge in the phase of the flag at 4484,
- * the way MAIN's group 1 does (so the swaps are recorded for the next save as
- * well). Pieces already in that phase are left alone. */
-void
-SyncLCSCallahanBridge(bool ramps)
+/* The Callahan bridge's pieces as MAIN's group 1 swaps them (main.scm, ip
+ * 54024-54285): where to look, how far, the construction model and the one
+ * of the ramps. SAL8 ("Driving Mr. Leone") opens the ramps, INITOB closes
+ * them for a new game. Filled when it's needed, never as a static table: the
+ * MI_ values are read from gpModelIndices, which is set up long after the
+ * static initializers run (a static table read through a null pointer before
+ * main and the game went back to the XMB without a log). */
+struct CallahanPiece {
+	float x, y, z, radius;
+	int32 construction, ramps;
+};
+enum { NUM_CALLAHAN_PIECES = 14 };
+
+static void
+GetCallahanPieces(CallahanPiece *out)
 {
-	/* The bridge's pieces as MAIN's group 1 swaps them (main.scm, ip
-	 * 54024-54285): where to look, how far, the construction model and the
-	 * one of the ramps. SAL8 ("Driving Mr. Leone") opens the ramps, INITOB
-	 * closes them for a new game. Built here, not as a static table: the MI_
-	 * values are read from gpModelIndices, which is set up long after the
-	 * static initializers run (a static table read through a null pointer
-	 * before main and the game went back to the XMB without a log). */
-	const struct {
-		float x, y, z, radius;
-		int32 construction, ramps;
-	} pieces[] = {
+	const CallahanPiece pieces[NUM_CALLAHAN_PIECES] = {
 		{ 674.0f, -929.0f, 113.0f,  20.0f, MI_IN_PMBRIDG2_UPGS, MI_IN_PMBRIDRAMP3 },
 		{ 733.0f, -929.0f,  38.0f,  20.0f, MI_IN_PMBRIDG1_UPGS, MI_IN_PMBRIDGE2 },
 		{ 677.0f, -929.0f,  45.0f, 100.0f, MI_PM_LIGHTRIG1, MI_PM_LIGHTRIG3 },
@@ -341,8 +341,20 @@ SyncLCSCallahanBridge(bool ramps)
 		{ 557.0f, -929.0f,  44.0f, 100.0f, MI_IN_BM_GIRDER2, MI_IN_BM_SCAFFCOVR },
 		{ 557.0f, -929.0f,  42.0f, 100.0f, MI_IN_BM_SIXCONC2, MI_IN_BM_SCAFFH_WE },
 	};
+	for(int i = 0; i < NUM_CALLAHAN_PIECES; i++)
+		out[i] = pieces[i];
+}
+
+/* After a load: puts the Callahan bridge in the phase of the flag at 4484,
+ * the way MAIN's group 1 does (so the swaps are recorded for the next save as
+ * well). Pieces already in that phase are left alone. */
+void
+SyncLCSCallahanBridge(bool ramps)
+{
+	CallahanPiece pieces[NUM_CALLAHAN_PIECES];
+	GetCallahanPieces(pieces);
 	int swapped = 0, inPlace = 0, missing = 0;
-	for(uint32 i = 0; i < ARRAY_SIZE(pieces); i++) {
+	for(int i = 0; i < NUM_CALLAHAN_PIECES; i++) {
 		const int32 from = ramps ? pieces[i].construction : pieces[i].ramps;
 		const int32 to = ramps ? pieces[i].ramps : pieces[i].construction;
 		if(CTheScripts::SwapNearestBuildingModel(pieces[i].x, pieces[i].y,
@@ -362,6 +374,36 @@ SyncLCSCallahanBridge(bool ramps)
 	      ramps ? "ramps" : "construction", swapped, inPlace, missing);
 #endif
 }
+
+#ifdef __PS3__
+/* Each SWAP_BUILDINGS in the log, with the Callahan bridge as it is after it:
+ * the flag at 4484 and how many pieces have the ramps' model and how many the
+ * construction one (14 in all). MAIN's world refresh after a mission does
+ * groups 1-5; with 1.5.4 its SWAP_BUILDINGS 4 0 / 2 0 took the ramps away
+ * (issue #11), so a test after a mission shows here that it ran and what
+ * the bridge was left with. */
+static void
+LogLCSBuildingSwap(const char *scriptName, int32 group, int32 state)
+{
+	CallahanPiece pieces[NUM_CALLAHAN_PIECES];
+	GetCallahanPieces(pieces);
+	int ramps = 0, construction = 0;
+	for(int i = 0; i < NUM_CALLAHAN_PIECES; i++) {
+		if(CTheScripts::FindNearestBuildingModel(pieces[i].x, pieces[i].y,
+		   pieces[i].z, pieces[i].radius, pieces[i].ramps))
+			ramps++;
+		if(CTheScripts::FindNearestBuildingModel(pieces[i].x, pieces[i].y,
+		   pieces[i].z, pieces[i].radius, pieces[i].construction))
+			construction++;
+	}
+	char name[9];
+	memset(name, 0, sizeof(name));
+	memcpy(name, scriptName, 8);
+	PS3_Logf("[swap] %s: SWAP_BUILDINGS %d %d; Callahan flag 4484 = %d, pieces with the ramps %d, under construction %d",
+	         name, (int)group, (int)state, (int)*CTheScripts::GetPointerToScriptVariable(4484),
+	         ramps, construction);
+}
+#endif
 
 int8 CRunningScript::ProcessCommands1500To1599(int32 command)
 {
@@ -1075,6 +1117,9 @@ int8 CRunningScript::ProcessCommands1500To1599(int32 command)
 	{
 		CollectParameters(&m_nIp, 2);
 		ApplyLCSWorldBuildingSwap(GET_INTEGER_PARAM(0), GET_INTEGER_PARAM(1));
+#ifdef __PS3__
+		LogLCSBuildingSwap(m_abScriptName, GET_INTEGER_PARAM(0), GET_INTEGER_PARAM(1));
+#endif
 		return 0;
 	}
 	case COMMAND_STREAM_BUILDING_SWAPS:
