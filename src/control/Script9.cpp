@@ -309,45 +309,47 @@ ApplyLCSWorldBuildingSwap(int32 group, int32 state)
 	(void)state;
 }
 
-/* The Callahan bridge's pieces as MAIN's group 1 swaps them (main.scm, ip
- * 54024-54285): where to look, how far, the construction model and the one
- * of the ramps. SAL8 ("Driving Mr. Leone") opens the ramps, INITOB closes
- * them for a new game; the flag at 4484 says which one is in place. */
-static const struct {
-	float x, y, z, radius;
-	int32 construction, ramps;
-} gCallahanPieces[] = {
-	{ 674.0f, -929.0f, 113.0f,  20.0f, MI_IN_PMBRIDG2_UPGS, MI_IN_PMBRIDRAMP3 },
-	{ 733.0f, -929.0f,  38.0f,  20.0f, MI_IN_PMBRIDG1_UPGS, MI_IN_PMBRIDGE2 },
-	{ 677.0f, -929.0f,  45.0f, 100.0f, MI_PM_LIGHTRIG1, MI_PM_LIGHTRIG3 },
-	{ 674.0f, -929.0f,  42.0f,  50.0f, MI_IN_PM_CONCBLOK2, MI_IN_PMSCAFF_UPS },
-	{ 674.0f, -929.0f,  43.0f,  50.0f, MI_IN_PM_GRAVL_JMP, MI_IN_PMSCAFFH_NS },
-	{ 674.0f, -929.0f,  44.0f,  50.0f, MI_IN_PM_GIRDER2, MI_IN_PM_SCAFFCOVR },
-	{ 674.0f, -929.0f,  42.0f,  50.0f, MI_IN_PM_SIXCONC2, MI_IN_PM_SCAFFH_WE },
-	{ 558.0f, -929.0f, 113.0f,  20.0f, MI_IN_BMBRIDG2_UPGS, MI_IN_BMBRIDRAMP3 },
-	{ 498.2f, -929.0f,  38.0f,  30.0f, MI_IN_BMBRIDG1_UPGS, MI_IN_BMBRIDGE2 },
-	{ 555.0f, -929.0f,  45.0f, 100.0f, MI_BM_LIGHTRIG1, MI_BM_LIGHTRIG3 },
-	{ 558.0f, -929.0f,  42.0f, 100.0f, MI_IN_BM_CONCBLOK2, MI_IN_BMSCAFF_UPS },
-	{ 557.0f, -929.0f,  43.0f, 100.0f, MI_IN_BM_GRAVL_JMP, MI_IN_BMSCAFFH_NS },
-	{ 557.0f, -929.0f,  44.0f, 100.0f, MI_IN_BM_GIRDER2, MI_IN_BM_SCAFFCOVR },
-	{ 557.0f, -929.0f,  42.0f, 100.0f, MI_IN_BM_SIXCONC2, MI_IN_BM_SCAFFH_WE },
-};
-
-/* After a load: puts the bridge in the phase of the flag at 4484, the way
- * MAIN's group 1 does (so the swaps are recorded for the next save as well).
- * Pieces already in that phase are left alone. */
+/* After a load: puts the Callahan bridge in the phase of the flag at 4484,
+ * the way MAIN's group 1 does (so the swaps are recorded for the next save as
+ * well). Pieces already in that phase are left alone. */
 void
 SyncLCSCallahanBridge(bool ramps)
 {
+	/* The bridge's pieces as MAIN's group 1 swaps them (main.scm, ip
+	 * 54024-54285): where to look, how far, the construction model and the
+	 * one of the ramps. SAL8 ("Driving Mr. Leone") opens the ramps, INITOB
+	 * closes them for a new game. Built here, not as a static table: the MI_
+	 * values are read from gpModelIndices, which is set up long after the
+	 * static initializers run (a static table read through a null pointer
+	 * before main and the game went back to the XMB without a log). */
+	const struct {
+		float x, y, z, radius;
+		int32 construction, ramps;
+	} pieces[] = {
+		{ 674.0f, -929.0f, 113.0f,  20.0f, MI_IN_PMBRIDG2_UPGS, MI_IN_PMBRIDRAMP3 },
+		{ 733.0f, -929.0f,  38.0f,  20.0f, MI_IN_PMBRIDG1_UPGS, MI_IN_PMBRIDGE2 },
+		{ 677.0f, -929.0f,  45.0f, 100.0f, MI_PM_LIGHTRIG1, MI_PM_LIGHTRIG3 },
+		{ 674.0f, -929.0f,  42.0f,  50.0f, MI_IN_PM_CONCBLOK2, MI_IN_PMSCAFF_UPS },
+		{ 674.0f, -929.0f,  43.0f,  50.0f, MI_IN_PM_GRAVL_JMP, MI_IN_PMSCAFFH_NS },
+		{ 674.0f, -929.0f,  44.0f,  50.0f, MI_IN_PM_GIRDER2, MI_IN_PM_SCAFFCOVR },
+		{ 674.0f, -929.0f,  42.0f,  50.0f, MI_IN_PM_SIXCONC2, MI_IN_PM_SCAFFH_WE },
+		{ 558.0f, -929.0f, 113.0f,  20.0f, MI_IN_BMBRIDG2_UPGS, MI_IN_BMBRIDRAMP3 },
+		{ 498.2f, -929.0f,  38.0f,  30.0f, MI_IN_BMBRIDG1_UPGS, MI_IN_BMBRIDGE2 },
+		{ 555.0f, -929.0f,  45.0f, 100.0f, MI_BM_LIGHTRIG1, MI_BM_LIGHTRIG3 },
+		{ 558.0f, -929.0f,  42.0f, 100.0f, MI_IN_BM_CONCBLOK2, MI_IN_BMSCAFF_UPS },
+		{ 557.0f, -929.0f,  43.0f, 100.0f, MI_IN_BM_GRAVL_JMP, MI_IN_BMSCAFFH_NS },
+		{ 557.0f, -929.0f,  44.0f, 100.0f, MI_IN_BM_GIRDER2, MI_IN_BM_SCAFFCOVR },
+		{ 557.0f, -929.0f,  42.0f, 100.0f, MI_IN_BM_SIXCONC2, MI_IN_BM_SCAFFH_WE },
+	};
 	int swapped = 0, inPlace = 0, missing = 0;
-	for(uint32 i = 0; i < ARRAY_SIZE(gCallahanPieces); i++) {
-		const int32 from = ramps ? gCallahanPieces[i].construction : gCallahanPieces[i].ramps;
-		const int32 to = ramps ? gCallahanPieces[i].ramps : gCallahanPieces[i].construction;
-		if(CTheScripts::SwapNearestBuildingModel(gCallahanPieces[i].x, gCallahanPieces[i].y,
-		   gCallahanPieces[i].z, gCallahanPieces[i].radius, from, to))
+	for(uint32 i = 0; i < ARRAY_SIZE(pieces); i++) {
+		const int32 from = ramps ? pieces[i].construction : pieces[i].ramps;
+		const int32 to = ramps ? pieces[i].ramps : pieces[i].construction;
+		if(CTheScripts::SwapNearestBuildingModel(pieces[i].x, pieces[i].y,
+		   pieces[i].z, pieces[i].radius, from, to))
 			swapped++;
-		else if(CTheScripts::FindNearestBuildingModel(gCallahanPieces[i].x, gCallahanPieces[i].y,
-		        gCallahanPieces[i].z, gCallahanPieces[i].radius, to))
+		else if(CTheScripts::FindNearestBuildingModel(pieces[i].x, pieces[i].y,
+		        pieces[i].z, pieces[i].radius, to))
 			inPlace++;
 		else
 			missing++;
