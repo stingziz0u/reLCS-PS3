@@ -13,7 +13,7 @@ converted from your own copy. It is the sibling of
 [reVC-PS3](https://github.com/stingziz0u/reVC-PS3) (GTA Vice City), and
 shares their PS3 layer.
 
-> **Status: 1.5.5.** The game can be **finished at 100%** on a real
+> **Status: 1.5.6.** The game can be **finished at 100%** on a real
 > PS3: every mission and side activity, 100% in the game's stats. reLCS
 > itself is still a work in progress, and this is still an alpha of the
 > port: **expect some bugs and odd things**, and please report them with
@@ -41,14 +41,19 @@ Liberty City Stories for PS2, converted with the
 and two res-PS3 files (the PlayStation button icons and the controller
 picture of the settings page).
 
+## What's new in 1.5.6
+
+- **The Callahan Bridge ramps** (after *Driving Mr. Leone*) stay: finishing
+  a mission no longer puts the bridge back under construction, and neither
+  does loading a save (1.5.5 did it on every load). Saves where the ramps
+  were gone get them back when loaded.
+
 ## What's new in 1.5.5
 
 - **Loading a save no longer crashes** when one of the game's scripts was
   using a pedestrian, car or object at the moment of saving (a taxi
   passenger, for example): only the player is in the save, so those are
   gone after the load. The script now goes on without it.
-- **The Callahan Bridge ramps** (after *Driving Mr. Leone*) are there after
-  loading a save, instead of the bridge under construction.
 
 ## What's new in 1.5.4
 
@@ -172,7 +177,7 @@ else plays as the original):
 1. Convert your copy of GTA Liberty City Stories for PS2 with the
    [reLCS Asset Converter](https://github.com/knackers4/res/releases/download/relcs/reLCSAssetConverter.exe)
    (on a PC).
-2. Install `res-ps3-1.5.5.pkg` on a PS3 with homebrew support (CFW or
+2. Install `res-ps3-1.5.6.pkg` on a PS3 with homebrew support (CFW or
    HEN), e.g. copy it by FTP and install it with the package manager. It
    appears in the XMB as **reLCS**.
 3. The PKG creates `/dev_hdd0/game/RESPS3000/USRDIR` with these empty
@@ -308,7 +313,7 @@ On Linux or WSL (Ubuntu):
    make -C ps3 verify
    ```
 
-   The result is `ps3/res-ps3-1.5.5.pkg`.
+   The result is `ps3/res-ps3-1.5.6.pkg`.
 
 Other targets: `make -C ps3 DEBUG=1` (debug build with asserts),
 `make -C ps3 STAGE=1` (headless test build: loads the game without video,
