@@ -385,6 +385,8 @@ SyncLCSCallahanBridge(bool ramps)
 static void
 LogLCSBuildingSwap(const char *scriptName, int32 group, int32 state)
 {
+	if(!PS3_logsOn)
+		return;	// no log (USRDIR/logson.txt): no 28 searches of the world for it
 	CallahanPiece pieces[NUM_CALLAHAN_PIECES];
 	GetCallahanPieces(pieces);
 	int ramps = 0, construction = 0;
