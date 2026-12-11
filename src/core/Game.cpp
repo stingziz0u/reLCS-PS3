@@ -270,8 +270,7 @@ PS3_SetGenericTxdFallback(void)
  * streaming scene loads.  Defer Callahan's flattened-world restoration until
  * both are finished so neither step can recreate its initial IPL phase. */
 static bool gRestoreCallahanAfterLoad;
-static bool gRestoreCallahanBMState;
-static bool gRestoreCallahanPMState;
+static bool gRestoreCallahanRamps;
 
 #ifdef SECUROM
 uint8 gameProcessPirateCheck = 0;
@@ -1151,14 +1150,26 @@ void CGame::InitialiseWhenRestarting(void)
 			}
 			/* Capture these before MAIN's first reconstructed frame.  The final
 			 * world phase is applied after both post-load LoadScene calls below. */
-			gRestoreCallahanBMState =
-				*CTheScripts::GetPointerToScriptVariable(4496) != 0;
-			gRestoreCallahanPMState =
-				*CTheScripts::GetPointerToScriptVariable(4492) != 0;
-			gRestoreCallahanAfterLoad = true;
+			/* The bridge's phase is MAIN's group 1 flag (4484: 1 = the ramps of
+			 * "Driving Mr. Leone"), checked against the main.scm it was read
+			 * from: the SWAP_BUILDINGS 1 and its first piece swap. */
+			const uint32 callahanGroupIp = 53995;
+			const uint32 callahanSwapIp = 54024;
+			const uint16 callahanGroupCommand = CTheScripts::ScriptSpace[callahanGroupIp] |
+				CTheScripts::ScriptSpace[callahanGroupIp + 1] << 8;
+			const uint16 callahanSwapCommand = CTheScripts::ScriptSpace[callahanSwapIp] |
+				CTheScripts::ScriptSpace[callahanSwapIp + 1] << 8;
+			gRestoreCallahanAfterLoad = callahanGroupCommand == COMMAND_SWAP_BUILDINGS &&
+				callahanSwapCommand == COMMAND_SWAP_NEAREST_BUILDING_MODEL;
+			gRestoreCallahanRamps = *CTheScripts::GetPointerToScriptVariable(4484) != 0;
 #ifdef __PS3__
-			PS3_Logf("[load] Callahan bridge to restore: BM half %d, PM half %d (1 = ramps)",
-			         (int)gRestoreCallahanBMState, (int)gRestoreCallahanPMState);
+			if (gRestoreCallahanAfterLoad)
+				PS3_Logf("[load] Callahan bridge to restore: %s (flag 4484 = %d)",
+				         gRestoreCallahanRamps ? "ramps" : "construction",
+				         (int)*CTheScripts::GetPointerToScriptVariable(4484));
+			else
+				PS3_Logf("[load] Callahan bridge: main.scm isn't the expected one (opcodes %04x %04x), left as loaded",
+				         callahanGroupCommand, callahanSwapCommand);
 #endif
 			CTrain::InitTrains();
 			CPlane::InitPlanes();
@@ -1215,8 +1226,7 @@ void CGame::Process(void)
 		TheCamera.Process();
 		CStreaming::LoadScene(TheCamera.GetPosition());
 		if(gRestoreCallahanAfterLoad) {
-			ApplyLCSWorldBuildingSwap(2, gRestoreCallahanBMState);
-			ApplyLCSWorldBuildingSwap(4, gRestoreCallahanPMState);
+			SyncLCSCallahanBridge(gRestoreCallahanRamps);
 			gRestoreCallahanAfterLoad = false;
 		}
 		FrontEndMenuManager.m_bWantToLoad = false;
@@ -1226,16 +1236,11 @@ void CGame::Process(void)
 	// right after InitialiseWhenRestarting, since LoadAllScripts already
 	// brought back every saved script, MAIN included (StartTestScript would
 	// start a second MAIN from the game's beginning). Its Callahan part was
-	// lost with it: after any load the bridge stayed in the construction
-	// phase the save's building swaps put back, without the ramps that
-	// "Driving Mr. Leone" opens (issue #11). Done here, on the first frame
-	// after the load, before the scripts run.
+	// lost with it (issue #11). Done here, on the first frame after the
+	// load, before the scripts run.
 	if (gRestoreCallahanAfterLoad) {
-		ApplyLCSWorldBuildingSwap(2, gRestoreCallahanBMState);
-		ApplyLCSWorldBuildingSwap(4, gRestoreCallahanPMState);
+		SyncLCSCallahanBridge(gRestoreCallahanRamps);
 		gRestoreCallahanAfterLoad = false;
-		PS3_Logf("[load] Callahan bridge restored: BM half %d, PM half %d",
-		         (int)gRestoreCallahanBMState, (int)gRestoreCallahanPMState);
 	}
 #endif
 	PS3_GAME_STEP("CPad::UpdatePads");

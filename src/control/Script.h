@@ -25,6 +25,7 @@ void RecoverLCSWorldBuildingSwapState(void);
 void SyncLCSFortStauntonWorld(void);
 void OpenLCSLiftBridgeRoadblock(void);
 void ApplyLCSWorldBuildingSwap(int32 group, int32 state);
+void SyncLCSCallahanBridge(bool ramps);
 
 void FlushLog();
 #define script_assert(_Expression) { FlushLog(); assert(_Expression); }
@@ -700,7 +701,8 @@ public:
 
 	static int GetSaveVarIndex(int);
 	static void Shutdown(void);
-	static void SwapNearestBuildingModel(float, float, float, float, int, int);
+	static CEntity* FindNearestBuildingModel(float, float, float, float, int);
+	static bool SwapNearestBuildingModel(float, float, float, float, int, int);
 
 #ifdef GTA_SCRIPT_COLLECTIVE
 	static void AdvanceCollectiveIndex()

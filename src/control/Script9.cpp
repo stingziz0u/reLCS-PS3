@@ -1,4 +1,7 @@
 #include "common.h"
+#ifdef __PS3__
+#include "ps3_platform.h"
+#endif
 
 #include "Script.h"
 #include "ScriptCommands.h"
@@ -286,56 +289,6 @@ SetCallahanRamp(int32 modelId, const CVector &position, float heading, bool enab
 	}
 }
 
-static void
-RestoreCallahanSavedModelSwap(int32 oldModel, int32 newModel, bool enabled)
-{
-	/* MAIN installs the construction phase with oldModel -> newModel while the
-	 * corresponding progress flag is zero.  Once that flag becomes one the
-	 * swap is undone, revealing the authored bridge/ramp model again.  The ARM
-	 * template save proves this direction: flags 4492/4496 are zero while its
-	 * saved Callahan entries currently point at the new (construction) models. */
-	const int32 sourceModel = enabled ? newModel : oldModel;
-	const int32 targetModel = enabled ? oldModel : newModel;
-	CStreaming::RequestModel(targetModel, STREAMFLAGS_DONT_REMOVE |
-		STREAMFLAGS_PRIORITY | STREAMFLAGS_DEPENDENCY | STREAMFLAGS_NOFADE);
-	CStreaming::LoadAllRequestedModels(true);
-	if(!CStreaming::HasModelLoaded(targetModel))
-		return;
-	CSimpleModelInfo *targetInfo = (CSimpleModelInfo*)CModelInfo::GetModelInfo(targetModel);
-	if(targetInfo && targetInfo->IsSimple())
-		targetInfo->m_alpha = 255;
-
-	/* The two main Callahan bridge halves are treadables, while their scaffold,
-	 * gravel and lighting pieces are ordinary buildings.  The previous recovery
-	 * searched only CBuildingPool and then created duplicate CBuildings, so it
-	 * could never replace the actual initial bridge halves saved by the game. */
-	CTreadablePool *treadables = CPools::GetTreadablePool();
-	for(int32 i = 0; i < treadables->GetSize(); i++) {
-		CTreadable *building = treadables->GetSlot(i);
-		if(building == nil ||
-		   (building->GetModelIndex() != sourceModel && building->GetModelIndex() != targetModel))
-			continue;
-		if(building->GetModelIndex() == sourceModel)
-			building->ReplaceWithNewModel(targetModel);
-		building->bIsVisible = true;
-		if(building->m_rwObject == nil)
-			building->CreateRwObject();
-	}
-
-	CBuildingPool *buildings = CPools::GetBuildingPool();
-	for(int32 i = 0; i < buildings->GetSize(); i++) {
-		CBuilding *building = buildings->GetSlot(i);
-		if(building == nil ||
-		   (building->GetModelIndex() != sourceModel && building->GetModelIndex() != targetModel))
-			continue;
-		if(building->GetModelIndex() == sourceModel)
-			building->ReplaceWithNewModel(targetModel);
-		building->bIsVisible = true;
-		if(building->m_rwObject == nil)
-			building->CreateRwObject();
-	}
-}
-
 void
 ApplyLCSWorldBuildingSwap(int32 group, int32 state)
 {
@@ -343,28 +296,69 @@ ApplyLCSWorldBuildingSwap(int32 group, int32 state)
 	 * live group swap.  Keeping this here also catches the destruction event. */
 	SyncLCSFortStauntonWorld();
 
-	/* The two Callahan approach halves are independent cWorldStream groups.
-	 * leedsbits.ipl supplies the authored visible bridge-ramp meshes plus their
-	 * separate gravel-jump collision pieces, but is intentionally absent from
-	 * gta_lcs.dat in the flattened 3DS world. */
-	const bool enabled = state != 0;
-	if(group == 2) {
-		RestoreCallahanSavedModelSwap(MI_IN_BMBRIDRAMP3, MI_IN_BMBRIDG2_UPGS, enabled);
-		RestoreCallahanSavedModelSwap(MI_IN_BMBRIDGE2, MI_IN_BMBRIDG1_UPGS, enabled);
-		RestoreCallahanSavedModelSwap(MI_BM_LIGHTRIG3, MI_BM_LIGHTRIG1, enabled);
-		RestoreCallahanSavedModelSwap(MI_IN_BMSCAFF_UPS, MI_IN_BM_CONCBLOK2, enabled);
-		RestoreCallahanSavedModelSwap(MI_IN_BMSCAFFH_NS, MI_IN_BM_GRAVL_JMP, enabled);
-		RestoreCallahanSavedModelSwap(MI_IN_BM_SCAFFCOVR, MI_IN_BM_GIRDER2, enabled);
-		RestoreCallahanSavedModelSwap(MI_IN_BM_SCAFFH_WE, MI_IN_BM_SIXCONC2, enabled);
-	} else if(group == 4) {
-		RestoreCallahanSavedModelSwap(MI_IN_PMBRIDRAMP3, MI_IN_PMBRIDG2_UPGS, enabled);
-		RestoreCallahanSavedModelSwap(MI_IN_PMBRIDGE2, MI_IN_PMBRIDG1_UPGS, enabled);
-		RestoreCallahanSavedModelSwap(MI_PM_LIGHTRIG3, MI_PM_LIGHTRIG1, enabled);
-		RestoreCallahanSavedModelSwap(MI_IN_PMSCAFF_UPS, MI_IN_PM_CONCBLOK2, enabled);
-		RestoreCallahanSavedModelSwap(MI_IN_PMSCAFFH_NS, MI_IN_PM_GRAVL_JMP, enabled);
-		RestoreCallahanSavedModelSwap(MI_IN_PM_SCAFFCOVR, MI_IN_PM_GIRDER2, enabled);
-		RestoreCallahanSavedModelSwap(MI_IN_PM_SCAFFH_WE, MI_IN_PM_SIXCONC2, enabled);
+	/* Groups 2 and 4 used to swap the Callahan bridge's two halves here, by
+	 * the flags at 4496 and 4492. In main.scm they're something else: group 2
+	 * is the lift bridge (SET_BRIDGE_STATE, flag 4488), groups 3 and 4 the
+	 * barriers at 989 -472 and -672 -760 (flags 4492, 4496). The Callahan is
+	 * group 1: MAIN's subroutine at 53983 swaps its 14 pieces itself with
+	 * SWAP_NEAREST_BUILDING_MODEL and keeps the phase in the flag at 4484.
+	 * So every SWAP_BUILDINGS 2/4 0 (MAIN's world refresh after an RC or race
+	 * mission) put the construction pieces back over the ramps of "Driving
+	 * Mr. Leone" (issue #11). */
+	(void)group;
+	(void)state;
+}
+
+/* The Callahan bridge's pieces as MAIN's group 1 swaps them (main.scm, ip
+ * 54024-54285): where to look, how far, the construction model and the one
+ * of the ramps. SAL8 ("Driving Mr. Leone") opens the ramps, INITOB closes
+ * them for a new game; the flag at 4484 says which one is in place. */
+static const struct {
+	float x, y, z, radius;
+	int32 construction, ramps;
+} gCallahanPieces[] = {
+	{ 674.0f, -929.0f, 113.0f,  20.0f, MI_IN_PMBRIDG2_UPGS, MI_IN_PMBRIDRAMP3 },
+	{ 733.0f, -929.0f,  38.0f,  20.0f, MI_IN_PMBRIDG1_UPGS, MI_IN_PMBRIDGE2 },
+	{ 677.0f, -929.0f,  45.0f, 100.0f, MI_PM_LIGHTRIG1, MI_PM_LIGHTRIG3 },
+	{ 674.0f, -929.0f,  42.0f,  50.0f, MI_IN_PM_CONCBLOK2, MI_IN_PMSCAFF_UPS },
+	{ 674.0f, -929.0f,  43.0f,  50.0f, MI_IN_PM_GRAVL_JMP, MI_IN_PMSCAFFH_NS },
+	{ 674.0f, -929.0f,  44.0f,  50.0f, MI_IN_PM_GIRDER2, MI_IN_PM_SCAFFCOVR },
+	{ 674.0f, -929.0f,  42.0f,  50.0f, MI_IN_PM_SIXCONC2, MI_IN_PM_SCAFFH_WE },
+	{ 558.0f, -929.0f, 113.0f,  20.0f, MI_IN_BMBRIDG2_UPGS, MI_IN_BMBRIDRAMP3 },
+	{ 498.2f, -929.0f,  38.0f,  30.0f, MI_IN_BMBRIDG1_UPGS, MI_IN_BMBRIDGE2 },
+	{ 555.0f, -929.0f,  45.0f, 100.0f, MI_BM_LIGHTRIG1, MI_BM_LIGHTRIG3 },
+	{ 558.0f, -929.0f,  42.0f, 100.0f, MI_IN_BM_CONCBLOK2, MI_IN_BMSCAFF_UPS },
+	{ 557.0f, -929.0f,  43.0f, 100.0f, MI_IN_BM_GRAVL_JMP, MI_IN_BMSCAFFH_NS },
+	{ 557.0f, -929.0f,  44.0f, 100.0f, MI_IN_BM_GIRDER2, MI_IN_BM_SCAFFCOVR },
+	{ 557.0f, -929.0f,  42.0f, 100.0f, MI_IN_BM_SIXCONC2, MI_IN_BM_SCAFFH_WE },
+};
+
+/* After a load: puts the bridge in the phase of the flag at 4484, the way
+ * MAIN's group 1 does (so the swaps are recorded for the next save as well).
+ * Pieces already in that phase are left alone. */
+void
+SyncLCSCallahanBridge(bool ramps)
+{
+	int swapped = 0, inPlace = 0, missing = 0;
+	for(uint32 i = 0; i < ARRAY_SIZE(gCallahanPieces); i++) {
+		const int32 from = ramps ? gCallahanPieces[i].construction : gCallahanPieces[i].ramps;
+		const int32 to = ramps ? gCallahanPieces[i].ramps : gCallahanPieces[i].construction;
+		if(CTheScripts::SwapNearestBuildingModel(gCallahanPieces[i].x, gCallahanPieces[i].y,
+		   gCallahanPieces[i].z, gCallahanPieces[i].radius, from, to))
+			swapped++;
+		else if(CTheScripts::FindNearestBuildingModel(gCallahanPieces[i].x, gCallahanPieces[i].y,
+		        gCallahanPieces[i].z, gCallahanPieces[i].radius, to))
+			inPlace++;
+		else
+			missing++;
 	}
+#ifdef __PS3__
+	PS3_Logf("[load] Callahan bridge: %s (flag 4484); pieces swapped %d, already so %d, not found %d",
+	         ramps ? "ramps" : "construction", swapped, inPlace, missing);
+#else
+	debug("Callahan bridge: %s; pieces swapped %d, already so %d, not found %d\n",
+	      ramps ? "ramps" : "construction", swapped, inPlace, missing);
+#endif
 }
 
 int8 CRunningScript::ProcessCommands1500To1599(int32 command)

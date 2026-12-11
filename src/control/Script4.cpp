@@ -2383,22 +2383,20 @@ void CTheScripts::RemoveScriptSphere(int32 index)
 	ScriptSphereArray[index].m_Id = 0;
 }
 
-void CTheScripts::SwapNearestBuildingModel(float x, float y, float z, float radius, int mi1, int mi2)
+CEntity* CTheScripts::FindNearestBuildingModel(float x, float y, float z, float radius, int mi)
 {
 	CVector pos(x, y, z);
 	if (pos.z <= MAP_Z_LOW_LIMIT)
 		pos.z = CWorld::FindGroundZForCoord(pos.x, pos.y);
-	if (mi1 < 0)
-		mi1 = CTheScripts::UsedObjectArray[-mi1].index;
-	if (mi2 < 0)
-		mi2 = CTheScripts::UsedObjectArray[-mi2].index;
+	if (mi < 0)
+		mi = CTheScripts::UsedObjectArray[-mi].index;
 	int16 total;
 	CEntity* apEntities[16];
-	CWorld::FindObjectsOfTypeInRange(mi1, pos, radius, true, &total, 16, apEntities, true, false, false, false, false);
+	CWorld::FindObjectsOfTypeInRange(mi, pos, radius, true, &total, 16, apEntities, true, false, false, false, false);
 	if (total == 0)
-		CWorld::FindObjectsOfTypeInRangeSectorList(mi1, CWorld::GetBigBuildingList(LEVEL_GENERIC), pos, radius, true, &total, 16, apEntities);
+		CWorld::FindObjectsOfTypeInRangeSectorList(mi, CWorld::GetBigBuildingList(LEVEL_GENERIC), pos, radius, true, &total, 16, apEntities);
 	if (total == 0)
-		CWorld::FindObjectsOfTypeInRangeSectorList(mi1, CWorld::GetBigBuildingList(CTheZones::GetLevelFromPosition(&pos)), pos, radius, true, &total, 16, apEntities);
+		CWorld::FindObjectsOfTypeInRangeSectorList(mi, CWorld::GetBigBuildingList(CTheZones::GetLevelFromPosition(&pos)), pos, radius, true, &total, 16, apEntities);
 	CEntity* pClosestEntity = nil;
 	float min_dist = 2.0f * radius;
 	for (int i = 0; i < total; i++) {
@@ -2408,11 +2406,22 @@ void CTheScripts::SwapNearestBuildingModel(float x, float y, float z, float radi
 			pClosestEntity = apEntities[i];
 		}
 	}
-	CBuilding* pReplacedBuilding = ((CBuilding*)pClosestEntity);
+	return pClosestEntity;
+}
+
+bool CTheScripts::SwapNearestBuildingModel(float x, float y, float z, float radius, int mi1, int mi2)
+{
+	if (mi1 < 0)
+		mi1 = CTheScripts::UsedObjectArray[-mi1].index;
+	if (mi2 < 0)
+		mi2 = CTheScripts::UsedObjectArray[-mi2].index;
+	CBuilding* pReplacedBuilding = (CBuilding*)FindNearestBuildingModel(x, y, z, radius, mi1);
 	if (pReplacedBuilding) {
 		pReplacedBuilding->ReplaceWithNewModel(mi2);
 		AddToBuildingSwapArray(pReplacedBuilding, mi1, mi2);
+		return true;
 	}
+	return false;
 }
 
 void CTheScripts::AddToBuildingSwapArray(CBuilding* pBuilding, int32 old_model, int32 new_model)
