@@ -21,6 +21,9 @@
 #include "Clock.h"
 #include "Weather.h"
 #include "World.h"
+#ifdef __PS3__
+#include "PlayerPed.h"	// patch 205: the inspector, what Toni stands on
+#endif
 #include "Camera.h"
 #include "ModelIndices.h"
 #include "Streaming.h"
@@ -3132,6 +3135,74 @@ PS3_InspAddPool(PS3InspHit *hits, int &n, int max, CEntity *e)
 	n++;
 }
 
+// patch 205: every model around the camera (sphere within 25 m of it), on
+// the line of sight or not, and what Toni (or his car) stands on. Ren: in
+// the tunnel of "Bringing The House Down" the terrain and the water from
+// below, and no tunnel model on the line of sight at the camera.
+static void
+PS3_InspAddNear(PS3InspHit *hits, int &n, int max, CEntity *e)
+{
+	if(e == nil || n >= max)
+		return;
+	float d = (e->GetBoundCentre() - TheCamera.GetPosition()).Magnitude() - e->GetBoundRadius();
+	if(d > 25.0f)
+		return;
+	hits[n].e = e;
+	hits[n].t = Max(d, 0.0f);
+	n++;
+}
+
+static void
+PS3_InspAround(void)
+{
+	static PS3InspHit hits[256];
+	int n = 0;
+	for(int i = 0; i < CPools::GetBuildingPool()->GetSize(); i++)
+		PS3_InspAddNear(hits, n, 256, CPools::GetBuildingPool()->GetSlot(i));
+	for(int i = 0; i < CPools::GetTreadablePool()->GetSize(); i++)
+		PS3_InspAddNear(hits, n, 256, CPools::GetTreadablePool()->GetSlot(i));
+	for(int i = 0; i < CPools::GetObjectPool()->GetSize(); i++)
+		PS3_InspAddNear(hits, n, 256, CPools::GetObjectPool()->GetSlot(i));
+	for(int i = 0; i < CPools::GetDummyPool()->GetSize(); i++)
+		PS3_InspAddNear(hits, n, 256, CPools::GetDummyPool()->GetSlot(i));
+	for(int a = 1; a < n; a++){
+		PS3InspHit h = hits[a];
+		int b = a - 1;
+		for(; b >= 0 && hits[b].t > h.t; b--)
+			hits[b+1] = hits[b];
+		hits[b+1] = h;
+	}
+	PS3_Logf("[insp] %d models around the camera (their sphere within 25 m), nearest first:", n);
+	for(int k = 0; k < n && k < 80; k++){
+		CEntity *e = hits[k].e;
+		CBaseModelInfo *bmi = CModelInfo::GetModelInfo(e->GetModelIndex());
+		bool subway = bmi && (bmi->GetModelType() == MITYPE_SIMPLE || bmi->GetModelType() == MITYPE_TIME) &&
+		              ((CSimpleModelInfo*)bmi)->m_isSubway;
+		bool drawn = false;
+		for(int i = 0; i < ps3InspNDrawn && !drawn; i++) drawn = ps3InspDrawn[i] == e;
+		CVector c = e->GetBoundCentre();
+		CColModel *col = bmi ? bmi->GetColModel() : nil;
+		PS3_Logf("[insp]   %4.1f m: %d %s, %s, centre %.1f %.1f %.1f radius %.1f, %s%s, %s, uses col %d%s, area %d, %s",
+		         hits[k].t, e->GetModelIndex(), bmi ? bmi->GetModelName() : "?",
+		         e->IsBuilding() ? (e->bIsBIGBuilding ? "LOD" : "building") : e->IsObject() ? "object" : e->IsDummy() ? "dummy" : "other",
+		         c.x, c.y, c.z, e->GetBoundRadius(), e->bIsVisible ? "visible" : "NOT VISIBLE", subway ? " (subway)" : "",
+		         e->m_rwObject ? "loaded" : "NOT LOADED", e->bUsesCollision,
+		         col == nil ? ", no col model" : col->numTriangles + col->numBoxes + col->numSpheres == 0 ? ", empty col" : "",
+		         e->m_area, drawn ? "DRAWN" : "not drawn");
+	}
+	CPed *ped = FindPlayerPed();
+	CVehicle *veh = FindPlayerVehicle();
+	CEntity *ground = veh ? veh->m_pCurGroundEntity : ped ? ped->m_pCurSurface : nil;
+	if(ground){
+		CBaseModelInfo *bmi = CModelInfo::GetModelInfo(ground->GetModelIndex());
+		CVector c = ground->GetBoundCentre();
+		PS3_Logf("[insp] %s stands on %d %s (centre %.1f %.1f %.1f, %s, %s)", veh ? "Toni's car" : "Toni",
+		         ground->GetModelIndex(), bmi ? bmi->GetModelName() : "?", c.x, c.y, c.z,
+		         ground->bIsVisible ? "visible" : "NOT VISIBLE", ground->m_rwObject ? "loaded" : "NOT LOADED");
+	}else
+		PS3_Logf("[insp] %s stands on nothing known", veh ? "Toni's car" : "Toni");
+}
+
 void
 PS3_InspDump(void)
 {
@@ -3239,6 +3310,7 @@ PS3_InspDump(void)
 	for(int j = 0; j < nc && len < (int)sizeof(buf) - 40; j++)
 		len += snprintf(buf + len, sizeof(buf) - len, " %s@%d=%d", PS3_VisName(cnt[j].vis), cnt[j].line, cnt[j].n);
 	PS3_Log(buf);
+	PS3_InspAround();
 }
 
 // ConstructRenderList: the frame after a recorded one, the dump; L3 + R3 pressed, this one recorded

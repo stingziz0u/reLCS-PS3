@@ -110,13 +110,33 @@ DeleteBuilding(CBuilding *building)
 static void
 RemoveBuildingsInModelRange(int32 firstModel, int32 lastModel)
 {
+#ifdef __PS3__
+	int32 removed = 0, below = 0;
+#endif
 	CBuildingPool *pool = CPools::GetBuildingPool();
 	for(int32 i = pool->GetSize() - 1; i >= 0; i--) {
 		CBuilding *building = pool->GetSlot(i);
 		if(building && building->GetModelIndex() >= firstModel &&
-		   building->GetModelIndex() <= lastModel)
+		   building->GetModelIndex() <= lastModel) {
+#ifdef __PS3__
+			/* patch 205: what the Fort's phases take away, the pieces below
+			 * the ground (the tunnels under the Fort) by name */
+			removed++;
+			const CVector &p = building->GetPosition();
+			if(p.z < 2.0f && PS3_logsOn && below++ < 20)
+				PS3_Logf("[fort]   removed below ground: %d %s at %.1f %.1f %.1f",
+				         building->GetModelIndex(),
+				         CModelInfo::GetModelInfo(building->GetModelIndex())->GetModelName(),
+				         p.x, p.y, p.z);
+#endif
 			DeleteBuilding(building);
+		}
 	}
+#ifdef __PS3__
+	if(PS3_logsOn)
+		PS3_Logf("[fort] models %d-%d: %d buildings removed, %d of them below ground",
+		         firstModel, lastModel, removed, below);
+#endif
 }
 
 static void

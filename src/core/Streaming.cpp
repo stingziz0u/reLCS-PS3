@@ -323,6 +323,9 @@ void PS3_TexDepsInit(void);
 int32 PS3_TexDepsCount(int32 model, const int16 **slots);
 void PS3_TexDepsSetCurrent(int32 model);
 bool PS3_TexDepsUses(int32 model, int32 txd);
+// patch 205: how many times a model waited for its other TXDs (patch 204's
+// log: one line when it starts waiting, one when it loads)
+static uint16 ps3TexDepWaits[MODELINFOSIZE];
 #endif
 
 bool
@@ -974,6 +977,14 @@ CStreaming::ConvertBufferToObject(int8 *buf, int32 streamId)
 #endif
 		}
 
+#ifdef __PS3__
+		if(success && ps3TexDepWaits[streamId]){
+			if(PS3_logsOn)
+				PS3_Logf("[stream] model %d (%s) loaded, after waiting %d times for its other TXDs",
+				         streamId, mi->GetModelName(), ps3TexDepWaits[streamId]);
+			ps3TexDepWaits[streamId] = 0;
+		}
+#endif
 		if(!success){
 			debug("Failed to load %s\n", CModelInfo::GetModelInfo(streamId)->GetModelName());
 			RemoveModel(streamId);
@@ -2618,13 +2629,12 @@ PS3_TexDepsNotLoaded(int32 streamId, bool reRequest)
 		if(!reRequest)
 			break;
 		CStreaming::ReRequestTxd(deps[d]);
-		static int32 logged;
-		if(PS3_logsOn && logged < 20){
-			logged++;
+		if(ps3TexDepWaits[streamId] < 0xFFFF)
+			ps3TexDepWaits[streamId]++;
+		if(ps3TexDepWaits[streamId] == 1 && PS3_logsOn)
 			PS3_Logf("[stream] model %d (%s) waits for TXD %s, where it has textures too",
 			         streamId, CModelInfo::GetModelInfo(streamId)->GetModelName(),
 			         CTxdStore::GetTxdName(deps[d]));
-		}
 	}
 	return missing;
 }
