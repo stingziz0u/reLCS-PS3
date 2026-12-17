@@ -2596,6 +2596,40 @@ ModelNotLoaded(int32 modelId)
 inline bool TxdNotLoaded(int32 txdId) { return ModelNotLoaded(txdId + STREAM_OFFSET_TXD); }
 inline bool AnimNotLoaded(int32 animId) { return animId != -1 && ModelNotLoaded(animId + STREAM_OFFSET_ANIM); }
 
+#ifdef __PS3__
+// patch 204: the other TXDs of a model (patch 83) are dependencies like its
+// own TXD. ConvertBufferToObject refuses the model until they are loaded,
+// but the reader picked it anyway: it failed, was asked for again, and
+// LoadAllRequestedModels (which always looks from the start of the image)
+// picked the same model again before its TXD, hundreds of times, until it
+// gave up with the rest of the list unread. After "Bringing The House Down"
+// a save loaded that way and the game used a model that never loaded
+// (crumbs: ConvertBufferToObject of one model, over and over).
+static bool
+PS3_TexDepsNotLoaded(int32 streamId, bool reRequest)
+{
+	const int16 *deps;
+	int32 n = PS3_TexDepsCount(streamId, &deps);
+	bool missing = false;
+	for(int32 d = 0; d < n; d++){
+		if(!TxdNotLoaded(deps[d]))
+			continue;
+		missing = true;
+		if(!reRequest)
+			break;
+		CStreaming::ReRequestTxd(deps[d]);
+		static int32 logged;
+		if(PS3_logsOn && logged < 20){
+			logged++;
+			PS3_Logf("[stream] model %d (%s) waits for TXD %s, where it has textures too",
+			         streamId, CModelInfo::GetModelInfo(streamId)->GetModelName(),
+			         CTxdStore::GetTxdName(deps[d]));
+		}
+	}
+	return missing;
+}
+#endif
+
 // Find stream id of next requested file in cdimage
 int32
 CStreaming::GetNextFileOnCd(int32 lastPosn, bool priority)
@@ -2631,6 +2665,10 @@ CStreaming::GetNextFileOnCd(int32 lastPosn, bool priority)
 				ReRequestAnim(animId);
 				continue;
 			}
+#ifdef __PS3__
+			if(PS3_TexDepsNotLoaded(streamId, true))
+				continue;
+#endif
 		}else if(streamId >= STREAM_OFFSET_ANIM && CCutsceneMgr::IsCutsceneProcessing())
 			continue;
 
@@ -2739,6 +2777,10 @@ CStreaming::RequestModelStream(int32 ch)
 			    TxdNotLoaded(CModelInfo::GetModelInfo(streamId)->GetTxdSlot()) ||
 			    AnimNotLoaded(CModelInfo::GetModelInfo(streamId)->GetAnimFileIndex()))
 				break;
+#ifdef __PS3__
+			if(PS3_TexDepsNotLoaded(streamId, false))
+				break;
+#endif
 		}else{
 			if(haveBigFile && size > 200)
 				break;

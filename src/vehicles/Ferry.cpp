@@ -1,6 +1,7 @@
 #include "common.h"
 #ifdef __PS3__
 #include "ParticleMgr.h"	// patch 141
+#include "ps3_platform.h"	// patch 204
 #endif
 #include "main.h"
 #include "Ferry.h"
@@ -802,6 +803,15 @@ void CFerry::EnableFerryPath(int path)
 	CStreaming::LoadAllRequestedModels(false);
 	CStreaming::RequestModel(MI_FERRY, 0);
 	CStreaming::LoadAllRequestedModels(false);
+#ifdef __PS3__
+	// patch 204: a ferry made without its model crashes in SetModelIndex
+	// (no clump to clone). Without ferries the path stays as before it was
+	// enabled; the next load makes them again.
+	if (!CStreaming::HasModelLoaded(MI_FERRY)) {
+		PS3_Logf("[ferry] path %d: the ferry model didn't load, no ferries this time", path);
+		return;
+	}
+#endif
 	for (int i = path * 2; i < path * 2 + 2; i++) {
 		CFerry* pFerry = new CFerry(MI_FERRY, PERMANENT_VEHICLE);
 		bool bDirect = i & 1;
