@@ -108,10 +108,10 @@ DeleteBuilding(CBuilding *building)
 }
 
 static void
-RemoveBuildingsInModelRange(int32 firstModel, int32 lastModel)
+RemoveBuildingsInModelRange(int32 firstModel, int32 lastModel, bool keepBelowGround = false)
 {
 #ifdef __PS3__
-	int32 removed = 0, below = 0;
+	int32 removed = 0, below = 0, kept = 0;
 #endif
 	CBuildingPool *pool = CPools::GetBuildingPool();
 	for(int32 i = pool->GetSize() - 1; i >= 0; i--) {
@@ -120,24 +120,55 @@ RemoveBuildingsInModelRange(int32 firstModel, int32 lastModel)
 		   building->GetModelIndex() <= lastModel) {
 #ifdef __PS3__
 			/* patch 205: what the Fort's phases take away, the pieces below
-			 * the ground (the tunnels under the Fort) by name */
-			removed++;
+			 * the ground (the tunnels under the Fort) by name. Patch 206:
+			 * all of them, and kept if asked (the subway's ends) */
 			const CVector &p = building->GetPosition();
-			if(p.z < 2.0f && PS3_logsOn && below++ < 20)
-				PS3_Logf("[fort]   removed below ground: %d %s at %.1f %.1f %.1f",
-				         building->GetModelIndex(),
+			const bool isBelow = p.z < 2.0f;
+			if(isBelow && PS3_logsOn && below < 200)
+				PS3_Logf("[fort]   %s below ground: %d %s at %.1f %.1f %.1f",
+				         keepBelowGround ? "kept" : "removed", building->GetModelIndex(),
 				         CModelInfo::GetModelInfo(building->GetModelIndex())->GetModelName(),
 				         p.x, p.y, p.z);
+			if(isBelow)
+				below++;
+			if(isBelow && keepBelowGround) {
+				kept++;
+				continue;
+			}
+			removed++;
+#else
+			(void)keepBelowGround;
 #endif
 			DeleteBuilding(building);
 		}
 	}
 #ifdef __PS3__
 	if(PS3_logsOn)
-		PS3_Logf("[fort] models %d-%d: %d buildings removed, %d of them below ground",
-		         firstModel, lastModel, removed, below);
+		PS3_Logf("[fort] models %d-%d: %d buildings removed, %d below ground (%d of those kept)",
+		         firstModel, lastModel, removed, below, kept);
 #endif
 }
+
+#ifdef __PS3__
+/* patch 206: USRDIR/fortkeeptunnel.txt keeps the pieces of models 3653-3660
+ * below the ground while the Fort stands (the subway under it: Siu_Beam*,
+ * Over_hang, Slab_00, Ramp00, FS_Train). The test for the tunnel of
+ * "Bringing The House Down", open to the sky at both ends. */
+static bool
+KeepFortTunnelPieces(void)
+{
+	static int keep = -1;
+	if(keep < 0) {
+		FILE *f = fopen(PS3_USRDIR "/fortkeeptunnel.txt", "rb");
+		keep = f != nil;
+		if(f)
+			fclose(f);
+		PS3_Logf("[fort] the pieces below the ground while the Fort stands: %s",
+		         keep ? "KEPT (fortkeeptunnel.txt)" : "removed (fortkeeptunnel.txt keeps them)");
+	}
+	return keep != 0;
+}
+#endif
 
 static void
 LoadLCSFortCollision(bool destroyed)
@@ -185,7 +216,11 @@ SyncLCSFortStauntonWorld(void)
 		/* The complete intact phase is already part of commer.ipl.  Its stray
 		 * destroyed LODs and detailed rubble caused the night-time z-fighting and
 		 * needless draw cost. */
+#ifdef __PS3__
+		RemoveBuildingsInModelRange(3653, 3660, KeepFortTunnelPieces());
+#else
 		RemoveBuildingsInModelRange(3653, 3660);
+#endif
 		RemoveBuildingsInModelRange(3685, 3741);
 		LoadLCSFortCollision(false);
 	}
