@@ -120,13 +120,12 @@ RemoveBuildingsInModelRange(int32 firstModel, int32 lastModel, bool keepBelowGro
 		   building->GetModelIndex() <= lastModel) {
 #ifdef __PS3__
 			/* patch 205: what the Fort's phases take away, the pieces below
-			 * the ground (the tunnels under the Fort) by name. Patch 206:
-			 * all of them, and kept if asked (the subway's ends) */
+			 * the ground (the tunnels under the Fort) by name */
 			const CVector &p = building->GetPosition();
 			const bool isBelow = p.z < 2.0f;
-			if(isBelow && PS3_logsOn && below < 200)
-				PS3_Logf("[fort]   %s below ground: %d %s at %.1f %.1f %.1f",
-				         keepBelowGround ? "kept" : "removed", building->GetModelIndex(),
+			if(isBelow && !keepBelowGround && PS3_logsOn && below < 200)
+				PS3_Logf("[fort]   removed below ground: %d %s at %.1f %.1f %.1f",
+				         building->GetModelIndex(),
 				         CModelInfo::GetModelInfo(building->GetModelIndex())->GetModelName(),
 				         p.x, p.y, p.z);
 			if(isBelow)
@@ -148,27 +147,6 @@ RemoveBuildingsInModelRange(int32 firstModel, int32 lastModel, bool keepBelowGro
 		         firstModel, lastModel, removed, below, kept);
 #endif
 }
-
-#ifdef __PS3__
-/* patch 206: USRDIR/fortkeeptunnel.txt keeps the pieces of models 3653-3660
- * below the ground while the Fort stands (the subway under it: Siu_Beam*,
- * Over_hang, Slab_00, Ramp00, FS_Train). The test for the tunnel of
- * "Bringing The House Down", open to the sky at both ends. */
-static bool
-KeepFortTunnelPieces(void)
-{
-	static int keep = -1;
-	if(keep < 0) {
-		FILE *f = fopen(PS3_USRDIR "/fortkeeptunnel.txt", "rb");
-		keep = f != nil;
-		if(f)
-			fclose(f);
-		PS3_Logf("[fort] the pieces below the ground while the Fort stands: %s",
-		         keep ? "KEPT (fortkeeptunnel.txt)" : "removed (fortkeeptunnel.txt keeps them)");
-	}
-	return keep != 0;
-}
-#endif
 
 static void
 LoadLCSFortCollision(bool destroyed)
@@ -216,11 +194,12 @@ SyncLCSFortStauntonWorld(void)
 		/* The complete intact phase is already part of commer.ipl.  Its stray
 		 * destroyed LODs and detailed rubble caused the night-time z-fighting and
 		 * needless draw cost. */
-#ifdef __PS3__
-		RemoveBuildingsInModelRange(3653, 3660, KeepFortTunnelPieces());
-#else
-		RemoveBuildingsInModelRange(3653, 3660);
-#endif
+		/* patch 207: but not the subway under the Fort (107 pieces below
+		 * the ground: Siu_Beam1-3, Over_hang, Slab_00, Ramp00, FS_Train and
+		 * Rubble3, the walls at both ends of the line). "Bringing The House
+		 * Down" drives through it: without them it was open to the sky at
+		 * x 422 and x 194, and the beams of the mission were missing. */
+		RemoveBuildingsInModelRange(3653, 3660, true);
 		RemoveBuildingsInModelRange(3685, 3741);
 		LoadLCSFortCollision(false);
 	}

@@ -48,6 +48,10 @@ picture of the settings page).
   textures are partly in another texture file was read again and again
   before that file, the rest of the models never loaded, and the game used
   one of them anyway.
+- **The subway under Fort Staunton** is whole again in *Bringing The House
+  Down*: both ends of the line were open to the sky and the support beams,
+  slabs and the train of the mission were missing. They were taken away
+  with the Fort's rubble while it still stands.
 
 ## What's new in 1.5.5 alpha
 
